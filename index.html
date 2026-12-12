@@ -139,7 +139,7 @@ section.pane[hidden]{display:none}
 .chips{display:inline-flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
 .chips button{border:0;border-radius:9px;min-height:34px;font-size:13px;background:transparent;padding:0 10px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff}
-.stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stagewrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#f7f7f5 0%,#ecece9 70%,#e4e4e0 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
 .ovl{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}.ovg{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}.ovr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
 .ovl .pill,.ovl .seg,.ovl button{box-shadow:0 1px 3px rgba(0,0,0,.05)}.ovl button,.ovl .seg button{min-height:32px;font-size:11px!important;padding:0 10px}.ovl .pill{min-height:34px;font-size:11px}
@@ -344,6 +344,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
 <script>
 /* 만 개의 가게 재현판 — 계산 엔진
    - 대기열: Erlang C(M/M/c) + 과부하 시 유체 근사, 대기 길면 이탈(로지스틱)
@@ -1090,7 +1091,7 @@ function peakMetrics(base, items) {
   return { g, d: dd, W: r.W, servedH: r.served * 60, lam, lost: Math.max(0, (r.lostWait + r.lostSeat) * 60), crowd: r.crowd, u1: r.u1, u2: r.u2, seats: dd.seats };
 }
 let R = null;
-function mat(c, o) { const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c) }); if (o != null) { m.transparent = true; m.opacity = o; m.depthWrite = false; } return m; }
+function mat(c, o) { const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.88, metalness: 0 }); if (o != null) { m.transparent = true; m.opacity = o; m.depthWrite = false; } return m; }
 function chip(text, style) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = '500 30px "JetBrains Mono", Inter, monospace';
   g.font = f; const tw = g.measureText(text).width, w = Math.ceil(tw + 40), h = 56; cv.width = w; cv.height = h;
@@ -1098,7 +1099,7 @@ function chip(text, style) {
   if (st[0]) { g.fillStyle = st[0]; g.beginPath(); if (g.roundRect) g.roundRect(2, 2, w - 4, h - 4, 10); else g.rect(2, 2, w - 4, h - 4); g.fill(); g.lineWidth = 3; g.strokeStyle = st[2]; g.stroke(); }
   g.fillStyle = st[1]; g.textBaseline = 'middle'; g.fillText(text, 20, h / 2 + 1);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
-  sp.scale.set(w / h * 0.28, 0.28, 1); sp.renderOrder = 10; return sp;
+  sp.scale.set(w / h * 0.24, 0.24, 1); sp.renderOrder = 10; return sp;
 }
 function build3d() {
   if (!S.duel) return;
@@ -1107,11 +1108,14 @@ function build3d() {
   if (!R) {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-6, 6, 4, -4, 0.1, 100);
-    cam.position.set(7, 7.5, 8);
-    const ctr = new THREE.OrbitControls(cam, cv); ctr.enableDamping = true; ctr.target.set(0, 0, 0.2); ctr.maxPolarAngle = Math.PI * 0.49; ctr.minZoom = 0.6; ctr.maxZoom = 3;
-    scene.add(new THREE.AmbientLight(0xffffff, 0.82));
-    const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(4, 9, 5); scene.add(dl);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1.6, 0.1, 200);
+    cam.position.set(6.4, 7.2, 8);
+    const ctr = new THREE.OrbitControls(cam, cv); ctr.enableDamping = true; ctr.dampingFactor = 0.06; ctr.target.set(0, 0, 0.2); ctr.maxPolarAngle = Math.PI * 0.47; ctr.minDistance = 6; ctr.maxDistance = 40;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d5cc, 0.72));
+    const dl = new THREE.DirectionalLight(0xfff8f0, 0.62); dl.position.set(-5, 12, 7); dl.castShadow = true;
+    dl.shadow.mapSize.set(2048, 2048); dl.shadow.radius = 6; dl.shadow.bias = -0.0006; Object.assign(dl.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); scene.add(dl);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.18); fill.position.set(6, 5, -4); scene.add(fill);
     R = { renderer, scene, cam, ctr, group: new THREE.Group(), agentsG: new THREE.Group(), swarmG: new THREE.Group(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
     scene.add(R.group, R.agentsG, R.swarmG);
     bindPointer(cv); new ResizeObserver(resize3d).observe(cv);
@@ -1121,6 +1125,7 @@ function build3d() {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if ($('t3d').hidden || document.hidden) return;
       if (T.play) stepSim(dt);
+      if (T.flow && T.curves && T.curves.length) { const arr = T.flow.geometry.attributes.position.array, v = new THREE.Vector3(); T.flowPhase.forEach((p, i) => { p.t += p.v * dt; if (p.t > 1) p.t -= 1; T.curves[p.c].getPoint(p.t, v); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }); T.flow.geometry.attributes.position.needsUpdate = true; }
       if (T.revolve) { const p = R.cam.position, t = R.ctr.target, a = dt * 0.25, x = p.x - t.x, z = p.z - t.z; p.x = t.x + x * Math.cos(a) - z * Math.sin(a); p.z = t.z + x * Math.sin(a) + z * Math.cos(a); }
       if (T.swarm) R.swarmG.rotation.y += dt * 0.12;
       R.ctr.update(); R.renderer.render(R.scene, R.cam);
@@ -1140,10 +1145,12 @@ function build3d() {
 }
 function resize3d() {
   if (!R) return; const cv = $('c3d'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-  R.renderer.setSize(w, h, false); const a = w / h, f = (a < 1.2 ? 9.5 / a : 7.2) * SC;
-  R.cam.left = -f * a / 2; R.cam.right = f * a / 2; R.cam.top = f / 2; R.cam.bottom = -f / 2; R.cam.updateProjectionMatrix();
+  R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix();
+  if (R.fitSC !== SC || R.fitA !== (w / h < 1.2)) { R.fitSC = SC; R.fitA = w / h < 1.2; const k = SC * (w / h < 1.2 ? 1.75 : 1); R.cam.position.set(6.4 * k, 7.2 * k, 8 * k); R.ctr.target.set(0, 0, 0.2); }
 }
-function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(c || '#a3a39c') })); m.add(e); return e; }
+function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 28), new THREE.LineBasicMaterial({ color: new THREE.Color(c || '#bdbdb6'), transparent: true, opacity: 0.75 })); m.add(e); return e; }
+function rbox(w, h, d) { const r = Math.min(0.045, w / 4, h / 4, d / 4); return THREE.RoundedBoxGeometry && r > 0.008 ? new THREE.RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d); }
+function shade(m) { m.traverse(o => { if (o.isMesh && !o.userData.ghost) { o.castShadow = true; o.receiveShadow = true; } }); return m; }
 function floorText(text, color, size) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = `600 ${size || 34}px "JetBrains Mono", "Noto Sans KR", monospace`;
   g.font = f; const w = Math.ceil(g.measureText(text).width + 24); cv.width = w; cv.height = 52; g.font = f; g.fillStyle = color || '#8a8a83'; g.textBaseline = 'middle'; g.fillText(text, 12, 27);
@@ -1157,15 +1164,15 @@ function glow(color, size) {
 function drawScene() {
   const G = R.group; while (G.children.length) G.remove(G.children[0]);
   const EDGE = '#a9a9a2', W0 = '#ffffff';
-  const box = (w, h, d, x, y, z, c, ec, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(x, y, z); G.add(m); if (ec) edgeOf(m, ec); return m; };
+  const box = (w, h, d, x, y, z, c, ec, o) => { const m = new THREE.Mesh(rbox(w, h, d), mat(c, o)); m.position.set(x, y, z); G.add(m); if (ec) edgeOf(m, ec); shade(m); return m; };
   // 바닥판 + 둘레 궤도선
   box(W3 + 1.2, 0.16, D3 + 1.2, 0, -0.08, 0, '#fbfbfa', '#c3c3bc');
   const ring = new THREE.EllipseCurve(0, 0, W3 * 0.78, D3 * 0.95, 0, Math.PI * 2).getPoints(120).map(p => new THREE.Vector3(p.x, 0.02, p.y));
   G.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineBasicMaterial({ color: 0xcfcfc8 })));
   // 바닥 격자: 0.5m 타일을 살짝 띄워 칸이 보이게
-  const tileG = new THREE.BoxGeometry(0.46, 0.02, 0.46), tileM = mat('#ffffff'), tileE = new THREE.EdgesGeometry(tileG), tileL = new THREE.LineBasicMaterial({ color: new THREE.Color('#d2d2cb') });
+  const tileG = new THREE.BoxGeometry(0.46, 0.02, 0.46), tileM = mat('#ffffff'), tileE = new THREE.EdgesGeometry(tileG), tileL = new THREE.LineBasicMaterial({ color: new THREE.Color('#d6d6cf'), transparent: true, opacity: 0.85 });
   for (let i = 0; i < Math.round(W3 / 0.5); i++) for (let j = 0; j < Math.round(D3 / 0.5); j++) {
-    const t = new THREE.Mesh(tileG, tileM); t.position.set(-W3 / 2 + 0.25 + i * 0.5, 0.01, -D3 / 2 + 0.25 + j * 0.5); G.add(t);
+    const t = new THREE.Mesh(tileG, tileM); t.receiveShadow = true; t.position.set(-W3 / 2 + 0.25 + i * 0.5, 0.01, -D3 / 2 + 0.25 + j * 0.5); G.add(t);
     const e = new THREE.LineSegments(tileE, tileL); e.position.copy(t.position); G.add(e);
   }
   // 벽 (낮고 흰 벽)
@@ -1183,7 +1190,7 @@ function drawScene() {
   [-0.75, 0.75].forEach(dx => box(0.12, 1.15, 0.12, ENT.x + dx, 0.575, ENT.z + 0.05, W0, EDGE));
   T.meshes = []; T.allMeshes = [];
   for (const it of T.items) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h, it.d), mat(W0)); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
+    const m = new THREE.Mesh(rbox(it.w, it.h, it.d), mat(W0)); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
     it.edge = edgeOf(m, it === T.sel || it.k === 'md' ? C.org : EDGE);
     T.allMeshes.push(m); if (!it.fixed) T.meshes.push(m);
     if (it.k === 'pos') { // 앞면 주황 LED 대기 버퍼 16칸(2줄 × 8)
@@ -1196,17 +1203,20 @@ function drawScene() {
     }
     if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.04, it.d), mat('#ececE8')); top.position.y = it.h / 2 + 0.02; m.add(top); edgeOf(top, EDGE); }
     if (it.k === 'md') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.05, it.d), mat(C.org)); top.position.y = it.h / 2 + 0.025; m.add(top); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.13), mat(i % 2 ? '#ffffff' : '#f3c9a8')); p.position.set(-0.5 + i * 0.25, it.h / 2 + 0.14, 0); m.add(p); edgeOf(p, EDGE); } }
-    if (it.k === 'two' || it.k === 'four') {
-      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.04, it.d), mat('#f3f3f0')); top.position.y = it.h / 2; m.add(top); edgeOf(top, EDGE);
+    if (it.k === 'two' || it.k === 'four') { // 상판 + 다리 기둥(본체 상자는 선택용으로 투명)
+      m.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }); m.userData.ghost = true; m.remove(it.edge); it.edge = null;
+      const top = new THREE.Mesh(rbox(it.w, 0.05, it.d), mat('#ffffff')); top.position.y = it.h / 2 - 0.025; m.add(top); it.edge = edgeOf(top, it === T.sel ? C.org : EDGE);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, it.h - 0.05, 16), mat('#f1f1ee')); leg.position.y = -0.025; m.add(leg);
       const alongX = it.cx ? false : it.w >= it.d;
       for (let s = 0; s < it.seats; s++) {
         const side = s % 2 ? 1 : -1, off = it.seats === 4 ? (s < 2 ? -0.3 : 0.3) : 0;
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), mat(W0)); ch.userData.chair = true;
+        const ch = new THREE.Mesh(rbox(0.32, 0.44, 0.32), mat(W0)); ch.userData.chair = true;
         ch.position.set(alongX ? off : side * (it.w / 2 + 0.2), 0.21 - it.h / 2, alongX ? side * (it.d / 2 + 0.2) : off); m.add(ch); edgeOf(ch, '#bdbdb6');
       }
     }
     if (it.k === 'bench') { const c = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.d), mat('#f3f3f0')); c.position.y = it.h / 2 + 0.03; m.add(c); edgeOf(c, EDGE); }
     const lab = chip(it.label, it.k === 'md' ? 'dark' : 'light'); lab.position.set(0, it.h / 2 + 0.34, 0); m.add(lab); it.lab = lab;
+    shade(m);
   }
   // 입구–진열대 간격 표시 (검은 띠)
   const md = T.items.find(i => i.k === 'md');
@@ -1214,12 +1224,24 @@ function drawScene() {
   // 바리스타 (빛나는 주황 원뿔)
   const pos = T.items.find(i => i.k === 'pos'); T.cones = [];
   for (let b = 0; b < T.base.bar; b++) {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 24), new THREE.MeshLambertMaterial({ color: new THREE.Color(C.org), emissive: new THREE.Color('#7a2a00') }));
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 32), new THREE.MeshStandardMaterial({ color: new THREE.Color(C.org), emissive: new THREE.Color('#c84a00'), emissiveIntensity: 0.55, roughness: 0.5 })); c.castShadow = true;
     c.position.set(pos.x - 0.55 + b * 0.55, 0.3, -D3 / 2 + 0.05); G.add(c); T.cones.push(c);
     const gw = glow(C.org, 0.9); gw.position.copy(c.position); gw.position.y = 0.35; G.add(gw);
   }
   T.pickLab = chip('픽업 대기 0명', 'org'); G.add(T.pickLab);
-  T.links = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.55 })); G.add(T.links);
+  T.links = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.6 })); G.add(T.links);
+  // 바리스타에서 매장 곳곳으로 뻗는 부드러운 궤적과 그 위를 흐르는 점
+  T.curves = []; const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+  const targets = [{ x: ENT.x, z: ENT.z }, P0.K, P0.A].concat(T.items.filter(i => i.seats).map(i => ({ x: i.x, z: i.z })));
+  for (let k = 0; k < 34; k++) {
+    const c0 = T.cones[k % T.cones.length].position, tg = k < targets.length ? targets[k] : { x: (rnd() - 0.5) * W3 * 0.9, z: (rnd() - 0.5) * D3 * 0.9 };
+    const s0 = new THREE.Vector3(c0.x, 0.55, c0.z), e0 = new THREE.Vector3(tg.x, 0.12, tg.z), mid = s0.clone().lerp(e0, 0.5); mid.y += 0.8 + s0.distanceTo(e0) * 0.18;
+    const cv = new THREE.QuadraticBezierCurve3(s0, mid, e0); T.curves.push(cv);
+    G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cv.getPoints(40)), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.38 })));
+  }
+  T.flowN = 70; T.flowPhase = Array.from({ length: T.flowN }, (_, i) => ({ c: i % T.curves.length, t: rnd(), v: 0.05 + rnd() * 0.08 }));
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(T.flowN * 3), 3));
+  T.flow = new THREE.Points(fg, new THREE.PointsMaterial({ color: new THREE.Color(C.org), size: 0.11, transparent: true, opacity: 0.9, map: T.glowTex || null, depthWrite: false })); G.add(T.flow);
   T.path = new THREE.Group(); G.add(T.path); updatePath();
 }
 function updatePath() {
@@ -1341,7 +1363,7 @@ function stepSim(dt) {
     const qn = T.agents.filter(a => a.st === 'queue' || a.st === 'toQueue').length;
     const expW = qn / d.pos * env.s1 * sp + T.orders.length / d.bar * env.s2 * d.machine * sp * P.svc;
     const a = { mesh: new THREE.Mesh(T.headG, T.mats.walk), x: ENT.x, z: ENT.z + 0.5, path: [], st: 'toQueue', t0: T.t, viaA: true };
-    a.mesh.position.set(a.x, 0.16, a.z); R.agentsG.add(a.mesh); T.agents.push(a);
+    a.mesh.position.set(a.x, 0.16, a.z); a.mesh.castShadow = true; { const gw = glow(C.org, 0.42); gw.material.opacity = 0.45; a.mesh.add(gw); } R.agentsG.add(a.mesh); T.agents.push(a);
     if (expW > env.patience) { a.st = 'balk'; a.mesh.material = T.mats.out; a.path = [{ x: ENT.x - 0.4, z: ENT.z - 0.6 }, { x: ENT.x, z: ENT.z + 0.7 }]; }
   }
   const queue = T.agents.filter(a => a.st === 'toQueue' || a.st === 'queue');
@@ -1364,7 +1386,7 @@ function stepSim(dt) {
     a.mesh.material = jam ? T.mats.jam : T.mats.wait;
   });
   while (T.barBusy.length < d.bar && T.orders.length) { const a = T.orders.shift(); T.barBusy.push({ a, end: T.t + expo(env.s2 * d.machine * sp * P.svc * 60 * (1 + 0.12 * Math.max(0, pickers.length - cap))) }); }
-  const spd = 2.4 * dt;
+  const spd = 1.7 * dt;
   for (const a of T.agents) {
     if (a.st === 'seated' && T.t >= a.leaveAt) { a.seat.used = null; a.st = 'exit'; a.path = [{ x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
     const tg = a.path[0]; if (!tg) continue;
@@ -1375,14 +1397,15 @@ function stepSim(dt) {
       if (a.st === 'toQueue') a.st = 'queue'; else if (a.st === 'toPick') a.st = 'pickWait'; else if (a.st === 'toSeat') { a.st = 'seated'; a.path = []; }
       else if (a.st === 'exit' || a.st === 'balk') { a.path.shift(); if (!a.path.length) a.gone = true; }
       if (a.st === 'queue' || a.st === 'pickWait') a.path = [];
-    } else { a.x += dx / L * spd; a.z += dz / L * spd; }
+    } else { const k = Math.min(1, spd / L) * (L < 0.4 ? 0.7 : 1); a.x += dx * Math.max(k, spd / L * 0.6); a.z += dz * Math.max(k, spd / L * 0.6); }
     a.mesh.position.set(a.x, 0.16 + (a.st === 'seated' ? 0.3 : 0), a.z);
   }
   T.agents = T.agents.filter(a => { if (a.gone) { R.agentsG.remove(a.mesh); return false; } return true; });
   if (T.links && T.cones) {
     const pts = [], pc = T.items.find(i => i.k === 'pos');
-    T.barBusy.forEach((b, k) => { const c = T.cones[k % T.cones.length]; pts.push(c.position.x, 0.55, c.position.z, b.a.x, 0.16, b.a.z); });
-    T.posBusy.forEach(b => { pts.push(pc.x, 1.0, pc.z, b.a.x, 0.16, b.a.z); });
+    const arc = (x0, y0, z0, x1, z1) => { const s = new THREE.Vector3(x0, y0, z0), e = new THREE.Vector3(x1, 0.16, z1), m = s.clone().lerp(e, 0.5); m.y += 0.5 + s.distanceTo(e) * 0.15; const q = new THREE.QuadraticBezierCurve3(s, m, e).getPoints(14); for (let i = 1; i < q.length; i++) pts.push(q[i - 1].x, q[i - 1].y, q[i - 1].z, q[i].x, q[i].y, q[i].z); };
+    T.barBusy.forEach((b, k) => { const c = T.cones[k % T.cones.length].position; arc(c.x, 0.55, c.z, b.a.x, b.a.z); });
+    T.posBusy.forEach(b => arc(pc.x, 1.0, pc.z, b.a.x, b.a.z));
     T.links.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); T.links.geometry.computeBoundingSphere();
   }
   T.doneLog = T.doneLog.filter(t => T.t - t < 600);
@@ -1433,7 +1456,7 @@ $('bP').onclick = () => { T.which = 'after'; build3d(); };
 $('scnSel').onchange = () => { T.peak = +$('scnSel').value; T.beforeM && (T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0]))); resetSim(); updateHud(); };
 $('bSwarm').onclick = () => { T.swarm = !T.swarm; $('bSwarm').classList.toggle('on', T.swarm); showTab('t3d'); if (R) { const z = T.swarm ? 0.62 : 1; R.cam.zoom = z; R.cam.updateProjectionMatrix(); } buildSwarm(); };
 $('bRevolve').onclick = () => { T.revolve = !T.revolve; $('bRevolve').classList.toggle('on', T.revolve); showTab('t3d'); };
-$('bIso').onclick = () => { showTab('t3d'); if (!R) return; R.cam.position.set(7, 7.5, 8); R.cam.zoom = T.swarm ? 0.62 : 1; R.cam.updateProjectionMatrix(); R.ctr.target.set(0, 0, 0.2); };
+$('bIso').onclick = () => { showTab('t3d'); if (!R) return; R.fitSC = null; R.cam.zoom = T.swarm ? 0.62 : 1; R.cam.updateProjectionMatrix(); resize3d(); };
 document.addEventListener('keydown', e => {
   if ($('t3d').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
   if (e.key >= '1' && e.key <= '6') { $('scnSel').value = +e.key - 1; $('scnSel').onchange(); }

@@ -139,7 +139,7 @@ section.pane[hidden]{display:none}
 .chips{display:inline-flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
 .chips button{border:0;border-radius:9px;min-height:34px;font-size:13px;background:transparent;padding:0 10px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff}
-.stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stagewrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#f7f7f5 0%,#ecece9 70%,#e4e4e0 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
 .ovl{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}.ovg{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}.ovr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
 .ovl .pill,.ovl .seg,.ovl button{box-shadow:0 1px 3px rgba(0,0,0,.05)}.ovl button,.ovl .seg button{min-height:32px;font-size:11px!important;padding:0 10px}.ovl .pill{min-height:34px;font-size:11px}
@@ -344,6 +344,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
 <script>
 /*ENGINE*/
 </script>
