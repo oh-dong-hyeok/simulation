@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만 개의 가게 재현판</title>
+<meta name="claude:search" content="예비 창업자가 계약 전에 가게를 가상으로 1만 번 열어보는 창업 리허설 시뮬레이터의 공부용 재현판. 밝은 회색 바탕에 흰 가구와 주황 동선으로 그린 3D 매장 평면도에서 가구를 끌고 돌리며 손님 대기열을 보고, 설계안 500개와 위기 20개를 곱한 1만 개 시나리오의 36개월 생존을 100×100 웨이퍼 격자로 본다. 상권·업종별 투자수익률 비교, 파산 설계자와 가게 설계자의 대결, 임계점 리포트와 16개 검증 테스트가 있다. 대기행렬 시뮬레이션, 몬테카를로, 창업 시뮬레이터.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f3f1;--panel:#ffffff;--ink:#1d1d1b;--mute:#76766f;--line:#e3e3de;--soft:#f8f8f6;--org:#ee6a1f;--orgs:#fff3ea;--pale:#f7bd8b;--dead:#2b2b2b;--gray:#deded9;--green:#3f8f4f;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;color:inherit;font-size:15px}
+button{cursor:pointer;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-weight:500;white-space:nowrap}
+button:hover{border-color:#c9c9c2}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.topbar{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.tb{display:flex;align-items:center;gap:18px;min-height:64px}
+.brand{font:700 19px/1.05 Inter,sans-serif;letter-spacing:-.02em;flex:none}
+.tsub{font-size:12px;color:var(--mute);line-height:1.35;max-width:210px;flex:none}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;align-self:stretch}
+nav.tabs button{border:0;border-radius:0;background:none;text-align:left;font-size:13px;line-height:1.3;padding:8px 12px;border-bottom:2px solid transparent;color:var(--mute);min-height:64px;flex:none}
+nav.tabs button b{display:block;color:var(--ink);font-weight:600}
+nav.tabs button[aria-selected=true]{border-bottom-color:var(--org)}
+nav.tabs button[aria-selected=true] b{color:var(--org)}
+@media(max-width:820px){.tsub{display:none}}
+.ctx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:40px;font:500 12px var(--mono);letter-spacing:.02em}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--org)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px}
+.seg button{border:0;min-height:34px;font:500 13px var(--mono);background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ctx select{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:500 13px var(--mono)}
+.ctx .sp{flex:1}
+.mbtn{font:500 12px var(--mono)!important;letter-spacing:.03em}
+.obtn{border-color:var(--org)!important;color:var(--org);background:var(--orgs)!important}
+.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+details.cond{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
+details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--mute)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:4px 0 14px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font:12px var(--mono);color:var(--mute)}
+.ctl input{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;font:500 15px var(--mono);width:100%}
+.prog{display:flex;align-items:center;gap:10px;font:12px var(--mono);color:var(--mute);min-height:24px}
+.bar{flex:0 0 160px;height:4px;background:var(--gray);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--org);transition:width .2s}
+</style>
+<header class="topbar">
+ <div class="wrap tb">
+  <div class="brand">REA ·<br>Rehearsal</div>
+  <div class="tsub">3D Spatial Floorplan &amp; 10,000-Store Reverse Engineering</div>
+  <nav class="tabs" role="tablist" id="tabs">
+   <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D Orbit &amp; 10K</b>Swarm · 3D 매장</button>
+   <button role="tab" aria-selected="false" data-t="tmx"><b>2. Live 10,000-</b>Store Wafer · 1만 개</button>
+   <button role="tab" aria-selected="false" data-t="tdist"><b>3. District Link</b>&amp; ROI · 상권 비교</button>
+   <button role="tab" aria-selected="false" data-t="trep"><b>4. Pre/Post &amp;</b>D3 Lab · 전후·검증</button>
+  </nav>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="ctx">
+  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">SEONGSU YEONMUJANG-GIL · SPECIALTY CAFE (15PY)</span></span>
+  <div class="seg" role="group" aria-label="업종" id="typeSeg">
+   <button data-type="cafe" aria-pressed="true">Cafe</button><button data-type="bakery" aria-pressed="false">Bakery</button><button data-type="popup" aria-pressed="false">Pop-Up</button><button data-type="wine" aria-pressed="false">Wine Bar</button>
+  </div>
+  <select id="iDist" aria-label="상권"></select>
+  <span class="sp"></span>
+  <button class="mbtn" id="bBest">🏆 AI BEST 10K</button>
+  <button class="mbtn obtn" id="bSwarm">⚡ 10K SWARM</button>
+  <button class="mbtn" id="bRevolve">⟳ REVOLVE</button>
+  <button class="mbtn" id="bIso">ISO VIEW</button>
+  <button class="mbtn" id="b2d">⊡ 2D</button>
+ </div>
+ <details class="cond"><summary>조건 설정 — 평수 · 수요 · 객단가 · 임대료 · 예산 · 원가 · 인건비</summary>
+  <form class="ctl" id="ctl">
+   <label>평수<input id="iPy" type="number" min="8" max="40" step="1" value="15"></label>
+   <label>일 잠재 고객(명)<input id="iD" type="number" min="40" max="500" step="5"></label>
+   <label>객단가(원)<input id="iPrice" type="number" min="1000" step="500"></label>
+   <label>월 임대료(만 원)<input id="iRent" type="number" min="50" step="10"></label>
+   <label>운영자금(만 원)<input id="iCash" type="number" min="0" step="100" value="3000"></label>
+   <label>인테리어 투자(만 원)<input id="iInv" type="number" min="0" step="500" value="10000"></label>
+   <label>원가율(%)<input id="iCogs" type="number" min="10" max="70" step="1"></label>
+   <label>시급(원)<input id="iWage" type="number" min="5000" step="10" value="10320"></label>
+   <label>점주 생활비(만 원/월)<input id="iOwner" type="number" min="0" step="10" value="300"></label>
+   <label>대출 상환(만 원/월)<input id="iLoan" type="number" min="0" step="10" value="220"></label>
+   <label>관리비·고정비(만 원/월)<input id="iFixed" type="number" min="0" step="10" value="300"></label>
+   <label>&nbsp;<button class="obtn mbtn" type="submit" style="min-height:42px">⚡ 10,000개 다시 돌리기</button></label>
+  </form>
+ </details>
+ <div class="prog"><div class="bar"><i id="prog"></i></div><span id="stage">준비 중…</span></div>
+</div>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0 6px}
+.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em}
+.kpi b{display:block;font:700 22px/1.3 var(--mono);margin-top:4px}
+.kpi span{font:11px var(--mono);color:var(--mute)}
+.kpi .o{color:var(--org)}
+section.pane{padding:14px 0 48px}
+section.pane[hidden]{display:none}
+.lead{font-size:clamp(22px,3vw,30px);font-weight:700;margin:6px 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px;max-width:780px}
+</style>
+<div class="wrap">
+ <div class="kpi">
+  <div><small>PARALLEL EXECUTION ENGINE</small><b class="o" id="k1">0 / 10,000</b><span>500 설계 패밀리 × 20 위기</span></div>
+  <div><small>PROPOSED LAYOUT SURVIVAL</small><b class="o" id="k2">–</b><span>제안 설계 · 36개월 생존</span></div>
+  <div><small>BASELINE CHOKE SURVIVAL</small><b id="k3">–</b><span id="k3s">기존 설계</span></div>
+  <div><small>STORES RESCUED BY LAYOUT</small><b class="o" id="k4">–</b><span>파산·한계 → 생존 전환</span></div>
+ </div>
+</div>
+
+<style>
+.fp{background:var(--panel);border:1.5px solid #f0b48a;border-radius:16px;overflow:hidden}
+.fph{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:14px 16px 8px}
+.fph small{font:500 12px var(--mono);color:var(--org)}
+.fph h2{font-size:clamp(18px,2.4vw,22px);font-weight:700}
+.badge{font:600 13px Inter,sans-serif;padding:7px 12px;border-radius:10px;border:1px solid #f3c6a5;background:var(--orgs);color:var(--org);flex:none}
+.badge.jam{background:#fde9e5;border-color:#f2b3a6;color:#c43a1f}
+.fpt{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+.chips{display:inline-flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.chips button{border:0;border-radius:9px;min-height:34px;font-size:13px;background:transparent;padding:0 10px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
+.info{position:absolute;left:12px;bottom:40px;max-width:330px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.info b{color:var(--org);font-weight:500;display:block}
+.info p{margin:4px 0 0;font:12px/1.45 Inter,"Noto Sans KR",sans-serif;color:var(--mute)}
+@media(max-width:700px){.info{display:none}}
+.keys{position:absolute;left:12px;right:12px;bottom:8px;display:flex;justify-content:space-between;gap:8px;font:11px var(--mono);color:var(--mute);pointer-events:none;flex-wrap:wrap}
+.keys span{background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font:12px/1.45 var(--mono);padding:7px 10px;border-radius:8px;max-width:280px;display:none;z-index:3}
+.sbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 16px;font:12px var(--mono);border-bottom:1px solid var(--line)}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.mets{grid-template-columns:minmax(0,1fr)}}
+.met{padding:12px 16px;border-right:1px solid var(--line)}
+.met:last-child{border-right:0}
+.met small{font-size:13px;color:var(--mute);display:block}
+.met b{font:600 26px/1.2 Inter,sans-serif}.met b i{font:500 13px var(--mono);font-style:normal;color:var(--mute);margin-left:2px}
+.met .d{font:600 14px var(--mono);color:var(--org);margin-left:6px}
+.met .s{font-size:12px;color:var(--mute);margin:2px 0 6px}
+.met svg{width:100%;height:58px;display:block}
+.met .f{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mute)}
+.segbar{display:flex;gap:4px;height:12px;margin:18px 0 22px}.segbar i{display:block;height:100%;border-radius:3px;background:var(--org)}
+.tool2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tool2 select{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:500 13px var(--mono)}
+</style>
+<section class="pane wrap" id="t3d" role="tabpanel">
+ <h2 class="lead" id="lead3d">좌석을 무리하게 늘리면, 픽업 동선이 엉켜 손님이 떠나요</h2>
+ <p class="sub">사진 없이 그린 3D 매장이에요. 드래그로 360° 돌리고, 가구는 끌어서 옮기거나 고른 뒤 회전·추가·삭제할 수 있어요. 가구에 마우스를 올리면 실시간 대기 버퍼와 병목 수치가 나와요.</p>
+ <div class="tool2">
+  <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · Baseline</button><button id="bP" aria-pressed="true">P · Proposed</button></div>
+  <select id="scnSel" aria-label="피크 시나리오"></select>
+  <button id="bPlay" class="mbtn">❚❚ 손님 흐름 멈춤</button>
+ </div>
+ <div class="fp">
+  <div class="fph">
+   <div><small id="fpTag">AFTER · Drag Fixtures or Orbit 360°</small><h2 id="fpTitle">Proposed Floorplan (Design A · Express Bar)</h2></div>
+   <span class="badge" id="flow">Flow Clear</span>
+  </div>
+  <div class="fpt">
+   <div class="chips" id="fixChips" role="group" aria-label="가구 선택"></div>
+   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ Rotate 90°</button><button id="tAdd">+ Add Fixture</button><button id="tClr">Clear</button><button id="tRst">Reset</button></div>
+  </div>
+  <div class="stagewrap">
+   <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
+   <div class="info" id="info"><b id="infoT">STORE FLOORPLAN INTERNALS</b>Left-drag: 360° Orbit · Scroll: Zoom · Drag Furniture: Live Floorplan Edit<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
+   <div class="keys"><span>Drag: 360° Orbit · Drag Fixture: Move · Keys 1-6 Scenarios · P/B Compare · R Rotate</span><span id="keysR"></span></div>
+   <div id="tip"></div>
+  </div>
+  <div class="sbar"><span id="sbL">SCN-01 · Standard Peak</span><span id="sbR">STAFF 2 · DONE 0 · QUEUE 0</span></div>
+  <div class="mets">
+   <div class="met"><small>Mean Wait · Queue Curve</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">P90 –</div><svg id="g1"></svg><div class="f"><span id="m1a">Peak Queue: –</span><span id="m1b">Now: – in queue</span></div></div>
+   <div class="met"><small>10m Served · Throughput</small><b id="m2">–</b><span class="d" id="m2d"></span><div class="s" id="m2s">Inflow – · Queue –</div><svg id="g2"></svg><div class="f"><span id="m2a">Conv –</span><span id="m2b">Now: – served</span></div></div>
+   <div class="met"><small>Walk Distance · Segments</small><b id="m3">–</b><span class="d" id="m3d"></span><div class="s" id="m3s">최소 통로 –</div><div class="segbar" id="g3"></div><div class="f"><span id="m3a">POS – · PICK – · OUT –</span></div></div>
+  </div>
+ </div>
+ <p class="sub" style="margin-top:10px;font-size:13px">큰 숫자는 현재 배치를 대기행렬 식으로 계산한 값, 곡선과 Now 값은 같은 조건의 실시간 이산사건 시뮬레이션(30배속)이에요. 상권 수치는 가상 샘플이에요.</p>
+</section>
+
+<style>
+.wf{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.wfh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.wfh h2{font-size:17px;font-weight:600}
+.ptag{font:500 11px var(--mono);color:var(--org);border:1px solid var(--org);border-radius:99px;padding:3px 10px;background:var(--orgs)}
+.wfn{font:11px var(--mono);color:var(--mute);margin:0 0 10px}
+.mx{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.mx{grid-template-columns:minmax(0,1fr)}}
+.mxhead{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute);margin-bottom:6px}.mxhead b{color:var(--org);font-weight:500}
+.mxw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px}
+.ylab{position:relative;font:10px var(--mono);color:var(--mute)}
+.ylab span{position:absolute;left:0}
+#cmx{display:block;width:100%;aspect-ratio:1/1;image-rendering:pixelated;border-radius:6px;cursor:crosshair;background:var(--dead)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font:11px var(--mono);color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.side{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px}
+.side h3{font:700 15px var(--mono)}
+.rtag{font:700 11px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid var(--org);color:var(--org);background:var(--orgs)}
+.rtag.dead{border-color:#888;color:#555;background:#eee}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.kv div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.kv small{display:block;font:10px var(--mono);color:var(--mute);letter-spacing:.03em}
+.kv b{font:600 13px var(--mono)}
+#cash{width:100%;height:110px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.diag{background:var(--orgs);border:1px solid #f3c6a5;border-radius:8px;color:#9a4210;padding:8px 10px;font:12px/1.5 var(--mono);margin-top:10px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.jump input{flex:1 1 140px}
+.jump input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:13px var(--mono)}
+</style>
+<section class="pane wrap" id="tmx" role="tabpanel" hidden>
+ <h2 class="lead" id="leadMx">1만 개 가게, 한 칸이 가게 하나예요</h2>
+ <p class="sub">세로 5줄씩이 위기 하나(SCN-01~20), 가로가 설계안이에요. 칸을 누르면 그 가게의 36개월 현금 흐름과 망한 이유가 나와요.</p>
+ <div class="wf">
+  <div class="wfh"><span class="ptag" id="wfTag">● 10,000 / 10,000 PARALLEL RUNS</span><h2>10,000-Scenario Wafer Matrix (100×100 Stores)</h2></div>
+  <p class="wfn" id="wfRun">36-month engine [computed] · run-20261016</p>
+  <div class="wfh">
+   <div class="seg" role="group" aria-label="보기"><button data-m="after" aria-pressed="true">Proposed (After)</button><button data-m="before" aria-pressed="false">Baseline (Before)</button><button data-m="delta" aria-pressed="false">Rescued Delta (+Saved)</button></div>
+   <span class="pill">500 Families × 20</span>
+   <button class="mbtn obtn" id="bResweep">⚡ Re-Sweep 10,000 Scenarios</button>
+  </div>
+  <div class="mx">
+   <div>
+    <div class="mxhead"><span>100×100 WAFER MATRIX · 1 CELL = 1 STORE</span><b id="mxRes">RESCUED BY LAYOUT: –</b></div>
+    <div class="mxw"><div class="ylab" id="ylab"></div><canvas id="cmx" width="100" height="100" tabindex="0" aria-label="1만 개 시나리오 격자. 방향키로 이동"></canvas></div>
+    <div class="legend" id="legend"></div>
+   </div>
+   <div class="side" id="side">
+    <div class="chips" role="group" aria-label="필터" id="fltr"><button data-f="all" aria-pressed="true">All 10K</button><button data-f="rescued" aria-pressed="false">★ Rescued</button><button data-f="top" aria-pressed="false">🏆 Top 1%</button><button data-f="choked" aria-pressed="false">⚠ Choked</button></div>
+    <div id="runBox"><p class="sub" style="margin:12px 0 0">칸을 눌러 가게 하나를 열어보세요.</p></div>
+    <div class="jump"><input id="runNo" type="number" min="1" max="10000" placeholder="Run # (1~10000)" aria-label="가게 번호"><button id="runGo" class="mbtn">Jump</button><button id="tour" class="mbtn">▶ Tour 10K</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.grid4{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
+.dt th,.dt td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+.dt th{font-weight:500;color:var(--mute);font-size:11px}
+.cellb{display:block;height:6px;border-radius:3px;background:var(--org);margin-top:4px}
+.best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin-bottom:14px}
+@media(max-width:820px){.best{grid-template-columns:minmax(0,1fr)}}
+.bc{background:var(--panel);border:1.5px solid #f0b48a;border-radius:16px;padding:16px}
+.bc small{font:500 11px var(--mono);color:var(--org)}
+.bc h3{font-size:24px;margin:4px 0 8px}
+.bc .n{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0}
+.bc .n b{display:block;font:700 24px var(--mono)}
+.bc .n span{font:11px var(--mono);color:var(--mute)}
+.roi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.roi svg{width:100%;height:220px;display:block}
+</style>
+<section class="pane wrap" id="tdist" role="tabpanel" hidden>
+ <h2 class="lead" id="leadDist">상권과 업종을 바꿔 가며, 살아남을 확률과 투자수익률을 비교해요</h2>
+ <p class="sub">상권 데이터(일 잠재 고객·임대료)와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
+ <div class="best">
+  <div class="bc" id="bestCard"><small>AI BEST · 계산 중</small><h3>–</h3></div>
+  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36M CUMULATIVE ROI · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
+ </div>
+ <div class="grid4 scroll"><table class="dt" id="distTbl"></table></div>
+ <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 누적 이익은 대출 상환 전 금액이에요. 회수 시점(BEP)은 누적 이익이 인테리어 투자를 넘는 달이에요.</p>
+ <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--org);min-height:36px;font:500 13px var(--mono)">+ 내 상권 데이터 붙여넣기</summary>
+  <p class="sub" style="margin:8px 0">서울 열린데이터광장·상권분석서비스에서 뽑은 값을 한 줄에 하나씩: 상권 이름, 일 잠재 고객(명), 월 임대료(만 원), 연 폐업률(%)</p>
+  <textarea id="csv" aria-label="상권 CSV" style="width:100%;min-height:90px;font:13px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:8px">망원동 포은로, 150, 300, 13</textarea>
+  <button id="csvBtn" class="mbtn" style="margin-top:8px">상권 목록에 추가</button> <span id="csvMsg" class="mono" style="font-size:12px;color:var(--mute)"></span>
+ </details>
+</section>
+
+<style>
+.big{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:baseline;margin:6px 0 16px}
+.big b{font:700 clamp(32px,5vw,46px)/1 var(--mono)}
+.big small{display:block;color:var(--mute);font:12px var(--mono)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.box h3{font-size:19px;margin:0 0 4px}
+.rows{display:grid;gap:6px;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:minmax(110px,200px) minmax(0,1fr) 96px;gap:10px;align-items:center;font-size:13px}
+.row .tr{display:grid;gap:3px}.row .tr i{display:block;height:8px;border-radius:2px}
+.row .v{font:12px var(--mono);color:var(--mute);text-align:right}
+.stack3{display:flex;height:20px;border-radius:4px;overflow:hidden}.stack3 i{display:block;height:100%}
+.duel{display:grid;gap:8px;margin-top:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--soft)}
+.card .who{font:700 11px var(--mono);padding:4px 8px;border-radius:6px;white-space:nowrap}
+.card.a .who{background:var(--dead);color:#fff}.card.d .who{background:var(--org);color:#fff}
+.card p{margin:2px 0}.card .res{font-size:13px;color:var(--mute)}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:10px 0}
+.spec div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.spec h4{margin:0 0 4px;font-size:15px}.spec ul{margin:0;padding-left:18px;font-size:14px}
+#cliffSvg{width:100%;height:260px;display:block}
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px;margin-top:10px}
+.test{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+.test b{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:#e7f3ea;color:var(--green)}
+.test b.f{background:#fde9e5;color:#c43a1f}
+.ref{font-size:14px}.ref li{margin:4px 0}
+</style>
+<section class="pane wrap" id="trep" role="tabpanel" hidden>
+ <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
+ <div class="big" id="bigNums"></div>
+ <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
+  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 LLM 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
+  <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
+ <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
+ <div class="box"><h3>위기별 생존율 — 기존 vs 제안</h3><p class="sub" style="margin:0">수요 자체가 꺾이는 위기(공사·쇠퇴·경쟁)는 설계로 못 막는 몫이 남아요. 그게 계약을 다시 생각할 신호예요.</p><div class="rows" id="perCrisis"></div></div>
+ <div class="box"><h3>기존 설계가 망한 이유</h3><div class="rows" id="causes"></div></div>
+ <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>
+ <div class="box"><h3 id="testT">검증 테스트 16개</h3><p class="sub" style="margin:0">원작처럼 결과가 나올 때마다 검증 항목 16개를 자동으로 확인해요.</p><div class="tests" id="tests"></div><p class="sub" id="reality" style="margin:12px 0 0"></p></div>
+ <details class="box"><summary style="cursor:pointer;color:var(--org);font:500 13px var(--mono);min-height:30px">계산식과 참고 자료</summary>
+  <ol class="ref">
+   <li><b>대기열</b> — 시간대별 도착률로 주문대와 바리스타를 M/M/c 대기행렬(Erlang C)로 계산하고, 용량을 넘으면 유체 근사. 기대 대기가 인내 시간을 넘으면 로지스틱 확률로 이탈. 픽업 대기 인원이 픽업 바 수용(폭 ÷ 0.55m)을 넘으면 혼잡도가 제조 시간을 늘려요.</li>
+   <li><b>좌석</b> — 필요 좌석 = 도착률 × 매장 이용 비율 × 체류시간(리틀의 법칙). 부족분의 절반은 테이크아웃 전환, 절반은 이탈.</li>
+   <li><b>동선</b> — 홀 면적(평수 × 3.3 × 0.7)에서 가구 면적을 뺀 여유 면적이 필요 통로보다 작으면 서비스 지연. 3D에서는 실제 배치로 통로 폭과 우회 거리를 측정해요(Robinson 격자 모델 방식).</li>
+   <li><b>재무</b> — 월 매출 = 처리 손님 × 객단가 × 30일 × 계절 × 위기 × 오픈 램프업(7개월) × 월별 잡음(±6%). 누적 현금 &lt; 0이면 파산, 36개월 버텨도 최근 6개월 적자거나 현금이 운영자금 절반 아래면 한계.</li>
+   <li><b>1만 개 스윕</b> — 설계안 500개 × 위기 20개, 같은 위기에는 같은 난수(공통 난수법).</li>
+   <li><b>개선 루프</b> — 가게 설계자는 이동 13가지 중 점수를 가장 올리는 수를 최대 3번 고르는 국소 탐색, 파산 설계자는 위기 1~2개 조합 190가지 중 상위 설계 하나라도 버틸 수 있는 것만 공격에 써요.</li>
+  </ol>
+  <p class="ref">참고: <a href="https://doi.org/10.1057/jos.2014.21">Robinson 외, Modelling without queues (2015)</a> · <a href="https://simpy.readthedocs.io/">SimPy</a> · <a href="https://arxiv.org/abs/1410.8603">레스토랑 생존분석 (arXiv 1410.8603)</a> · <a href="https://koreascience.kr/article/JAKO202411757681363.page">서울시 외식업종 상권 변화 예측 (2024)</a> · <a href="https://arxiv.org/abs/2508.14527">ScenGE (arXiv 2508.14527)</a> · <a href="https://blog.google/intl/ko-kr/company-news/inside-google/gdm-hackathon-2026-ten-thousand-stores/">원작 인터뷰</a></p>
+ </details>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*ENGINE*/
+</script>
+<script src="app.js"></script>
+</body>
+</html>

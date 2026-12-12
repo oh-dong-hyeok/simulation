@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만 개의 가게 재현판</title>
+<meta name="claude:search" content="예비 창업자가 계약 전에 가게를 가상으로 1만 번 열어보는 창업 리허설 시뮬레이터의 공부용 재현판. 밝은 회색 바탕에 흰 가구와 주황 동선으로 그린 3D 매장 평면도에서 가구를 끌고 돌리며 손님 대기열을 보고, 설계안 500개와 위기 20개를 곱한 1만 개 시나리오의 36개월 생존을 100×100 웨이퍼 격자로 본다. 상권·업종별 투자수익률 비교, 파산 설계자와 가게 설계자의 대결, 임계점 리포트와 16개 검증 테스트가 있다. 대기행렬 시뮬레이션, 몬테카를로, 창업 시뮬레이터.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f3f1;--panel:#ffffff;--ink:#1d1d1b;--mute:#76766f;--line:#e3e3de;--soft:#f8f8f6;--org:#ee6a1f;--orgs:#fff3ea;--pale:#f7bd8b;--dead:#2b2b2b;--gray:#deded9;--green:#3f8f4f;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;color:inherit;font-size:15px}
+button{cursor:pointer;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-weight:500;white-space:nowrap}
+button:hover{border-color:#c9c9c2}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.topbar{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.tb{display:flex;align-items:center;gap:18px;min-height:64px}
+.brand{font:700 19px/1.05 Inter,sans-serif;letter-spacing:-.02em;flex:none}
+.tsub{font-size:12px;color:var(--mute);line-height:1.35;max-width:210px;flex:none}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;align-self:stretch}
+nav.tabs button{border:0;border-radius:0;background:none;text-align:left;font-size:13px;line-height:1.3;padding:8px 12px;border-bottom:2px solid transparent;color:var(--mute);min-height:64px;flex:none}
+nav.tabs button b{display:block;color:var(--ink);font-weight:600}
+nav.tabs button[aria-selected=true]{border-bottom-color:var(--org)}
+nav.tabs button[aria-selected=true] b{color:var(--org)}
+@media(max-width:820px){.tsub{display:none}}
+.ctx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:40px;font:500 12px var(--mono);letter-spacing:.02em}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--org)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px}
+.seg button{border:0;min-height:34px;font:500 13px var(--mono);background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ctx select{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:500 13px var(--mono)}
+.ctx .sp{flex:1}
+.mbtn{font:500 12px var(--mono)!important;letter-spacing:.03em}
+.obtn{border-color:var(--org)!important;color:var(--org);background:var(--orgs)!important}
+.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+details.cond{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
+details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--mute)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:4px 0 14px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font:12px var(--mono);color:var(--mute)}
+.ctl input{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;font:500 15px var(--mono);width:100%}
+.prog{display:flex;align-items:center;gap:10px;font:12px var(--mono);color:var(--mute);min-height:24px}
+.bar{flex:0 0 160px;height:4px;background:var(--gray);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--org);transition:width .2s}
+</style>
+<header class="topbar">
+ <div class="wrap tb">
+  <div class="brand">REA ·<br>Rehearsal</div>
+  <div class="tsub">3D Spatial Floorplan &amp; 10,000-Store Reverse Engineering</div>
+  <nav class="tabs" role="tablist" id="tabs">
+   <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D Orbit &amp; 10K</b>Swarm · 3D 매장</button>
+   <button role="tab" aria-selected="false" data-t="tmx"><b>2. Live 10,000-</b>Store Wafer · 1만 개</button>
+   <button role="tab" aria-selected="false" data-t="tdist"><b>3. District Link</b>&amp; ROI · 상권 비교</button>
+   <button role="tab" aria-selected="false" data-t="trep"><b>4. Pre/Post &amp;</b>D3 Lab · 전후·검증</button>
+  </nav>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="ctx">
+  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">SEONGSU YEONMUJANG-GIL · SPECIALTY CAFE (15PY)</span></span>
+  <div class="seg" role="group" aria-label="업종" id="typeSeg">
+   <button data-type="cafe" aria-pressed="true">Cafe</button><button data-type="bakery" aria-pressed="false">Bakery</button><button data-type="popup" aria-pressed="false">Pop-Up</button><button data-type="wine" aria-pressed="false">Wine Bar</button>
+  </div>
+  <select id="iDist" aria-label="상권"></select>
+  <span class="sp"></span>
+  <button class="mbtn" id="bBest">🏆 AI BEST 10K</button>
+  <button class="mbtn obtn" id="bSwarm">⚡ 10K SWARM</button>
+  <button class="mbtn" id="bRevolve">⟳ REVOLVE</button>
+  <button class="mbtn" id="bIso">ISO VIEW</button>
+  <button class="mbtn" id="b2d">⊡ 2D</button>
+ </div>
+ <details class="cond"><summary>조건 설정 — 평수 · 수요 · 객단가 · 임대료 · 예산 · 원가 · 인건비</summary>
+  <form class="ctl" id="ctl">
+   <label>평수<input id="iPy" type="number" min="8" max="40" step="1" value="15"></label>
+   <label>일 잠재 고객(명)<input id="iD" type="number" min="40" max="500" step="5"></label>
+   <label>객단가(원)<input id="iPrice" type="number" min="1000" step="500"></label>
+   <label>월 임대료(만 원)<input id="iRent" type="number" min="50" step="10"></label>
+   <label>운영자금(만 원)<input id="iCash" type="number" min="0" step="100" value="3000"></label>
+   <label>인테리어 투자(만 원)<input id="iInv" type="number" min="0" step="500" value="10000"></label>
+   <label>원가율(%)<input id="iCogs" type="number" min="10" max="70" step="1"></label>
+   <label>시급(원)<input id="iWage" type="number" min="5000" step="10" value="10320"></label>
+   <label>점주 생활비(만 원/월)<input id="iOwner" type="number" min="0" step="10" value="300"></label>
+   <label>대출 상환(만 원/월)<input id="iLoan" type="number" min="0" step="10" value="220"></label>
+   <label>관리비·고정비(만 원/월)<input id="iFixed" type="number" min="0" step="10" value="300"></label>
+   <label>&nbsp;<button class="obtn mbtn" type="submit" style="min-height:42px">⚡ 10,000개 다시 돌리기</button></label>
+  </form>
+ </details>
+ <div class="prog"><div class="bar"><i id="prog"></i></div><span id="stage">준비 중…</span></div>
+</div>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0 6px}
+.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em}
+.kpi b{display:block;font:700 22px/1.3 var(--mono);margin-top:4px}
+.kpi span{font:11px var(--mono);color:var(--mute)}
+.kpi .o{color:var(--org)}
+section.pane{padding:14px 0 48px}
+section.pane[hidden]{display:none}
+.lead{font-size:clamp(22px,3vw,30px);font-weight:700;margin:6px 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px;max-width:780px}
+</style>
+<div class="wrap">
+ <div class="kpi">
+  <div><small>PARALLEL EXECUTION ENGINE</small><b class="o" id="k1">0 / 10,000</b><span>500 설계 패밀리 × 20 위기</span></div>
+  <div><small>PROPOSED LAYOUT SURVIVAL</small><b class="o" id="k2">–</b><span>제안 설계 · 36개월 생존</span></div>
+  <div><small>BASELINE CHOKE SURVIVAL</small><b id="k3">–</b><span id="k3s">기존 설계</span></div>
+  <div><small>STORES RESCUED BY LAYOUT</small><b class="o" id="k4">–</b><span>파산·한계 → 생존 전환</span></div>
+ </div>
+</div>
+
+<style>
+.fp{background:var(--panel);border:1.5px solid #f0b48a;border-radius:16px;overflow:hidden}
+.fph{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:14px 16px 8px}
+.fph small{font:500 12px var(--mono);color:var(--org)}
+.fph h2{font-size:clamp(18px,2.4vw,22px);font-weight:700}
+.badge{font:600 13px Inter,sans-serif;padding:7px 12px;border-radius:10px;border:1px solid #f3c6a5;background:var(--orgs);color:var(--org);flex:none}
+.badge.jam{background:#fde9e5;border-color:#f2b3a6;color:#c43a1f}
+.fpt{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+.chips{display:inline-flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.chips button{border:0;border-radius:9px;min-height:34px;font-size:13px;background:transparent;padding:0 10px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
+.info{position:absolute;left:12px;bottom:40px;max-width:330px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.info b{color:var(--org);font-weight:500;display:block}
+.info p{margin:4px 0 0;font:12px/1.45 Inter,"Noto Sans KR",sans-serif;color:var(--mute)}
+@media(max-width:700px){.info{display:none}}
+.keys{position:absolute;left:12px;right:12px;bottom:8px;display:flex;justify-content:space-between;gap:8px;font:11px var(--mono);color:var(--mute);pointer-events:none;flex-wrap:wrap}
+.keys span{background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font:12px/1.45 var(--mono);padding:7px 10px;border-radius:8px;max-width:280px;display:none;z-index:3}
+.sbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 16px;font:12px var(--mono);border-bottom:1px solid var(--line)}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.mets{grid-template-columns:minmax(0,1fr)}}
+.met{padding:12px 16px;border-right:1px solid var(--line)}
+.met:last-child{border-right:0}
+.met small{font-size:13px;color:var(--mute);display:block}
+.met b{font:600 26px/1.2 Inter,sans-serif}.met b i{font:500 13px var(--mono);font-style:normal;color:var(--mute);margin-left:2px}
+.met .d{font:600 14px var(--mono);color:var(--org);margin-left:6px}
+.met .s{font-size:12px;color:var(--mute);margin:2px 0 6px}
+.met svg{width:100%;height:58px;display:block}
+.met .f{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mute)}
+.segbar{display:flex;gap:4px;height:12px;margin:18px 0 22px}.segbar i{display:block;height:100%;border-radius:3px;background:var(--org)}
+.tool2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tool2 select{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:500 13px var(--mono)}
+</style>
+<section class="pane wrap" id="t3d" role="tabpanel">
+ <h2 class="lead" id="lead3d">좌석을 무리하게 늘리면, 픽업 동선이 엉켜 손님이 떠나요</h2>
+ <p class="sub">사진 없이 그린 3D 매장이에요. 드래그로 360° 돌리고, 가구는 끌어서 옮기거나 고른 뒤 회전·추가·삭제할 수 있어요. 가구에 마우스를 올리면 실시간 대기 버퍼와 병목 수치가 나와요.</p>
+ <div class="tool2">
+  <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · Baseline</button><button id="bP" aria-pressed="true">P · Proposed</button></div>
+  <select id="scnSel" aria-label="피크 시나리오"></select>
+  <button id="bPlay" class="mbtn">❚❚ 손님 흐름 멈춤</button>
+ </div>
+ <div class="fp">
+  <div class="fph">
+   <div><small id="fpTag">AFTER · Drag Fixtures or Orbit 360°</small><h2 id="fpTitle">Proposed Floorplan (Design A · Express Bar)</h2></div>
+   <span class="badge" id="flow">Flow Clear</span>
+  </div>
+  <div class="fpt">
+   <div class="chips" id="fixChips" role="group" aria-label="가구 선택"></div>
+   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ Rotate 90°</button><button id="tAdd">+ Add Fixture</button><button id="tClr">Clear</button><button id="tRst">Reset</button></div>
+  </div>
+  <div class="stagewrap">
+   <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
+   <div class="info" id="info"><b id="infoT">STORE FLOORPLAN INTERNALS</b>Left-drag: 360° Orbit · Scroll: Zoom · Drag Furniture: Live Floorplan Edit<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
+   <div class="keys"><span>Drag: 360° Orbit · Drag Fixture: Move · Keys 1-6 Scenarios · P/B Compare · R Rotate</span><span id="keysR"></span></div>
+   <div id="tip"></div>
+  </div>
+  <div class="sbar"><span id="sbL">SCN-01 · Standard Peak</span><span id="sbR">STAFF 2 · DONE 0 · QUEUE 0</span></div>
+  <div class="mets">
+   <div class="met"><small>Mean Wait · Queue Curve</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">P90 –</div><svg id="g1"></svg><div class="f"><span id="m1a">Peak Queue: –</span><span id="m1b">Now: – in queue</span></div></div>
+   <div class="met"><small>10m Served · Throughput</small><b id="m2">–</b><span class="d" id="m2d"></span><div class="s" id="m2s">Inflow – · Queue –</div><svg id="g2"></svg><div class="f"><span id="m2a">Conv –</span><span id="m2b">Now: – served</span></div></div>
+   <div class="met"><small>Walk Distance · Segments</small><b id="m3">–</b><span class="d" id="m3d"></span><div class="s" id="m3s">최소 통로 –</div><div class="segbar" id="g3"></div><div class="f"><span id="m3a">POS – · PICK – · OUT –</span></div></div>
+  </div>
+ </div>
+ <p class="sub" style="margin-top:10px;font-size:13px">큰 숫자는 현재 배치를 대기행렬 식으로 계산한 값, 곡선과 Now 값은 같은 조건의 실시간 이산사건 시뮬레이션(30배속)이에요. 상권 수치는 가상 샘플이에요.</p>
+</section>
+
+<style>
+.wf{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.wfh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.wfh h2{font-size:17px;font-weight:600}
+.ptag{font:500 11px var(--mono);color:var(--org);border:1px solid var(--org);border-radius:99px;padding:3px 10px;background:var(--orgs)}
+.wfn{font:11px var(--mono);color:var(--mute);margin:0 0 10px}
+.mx{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.mx{grid-template-columns:minmax(0,1fr)}}
+.mxhead{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute);margin-bottom:6px}.mxhead b{color:var(--org);font-weight:500}
+.mxw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px}
+.ylab{position:relative;font:10px var(--mono);color:var(--mute)}
+.ylab span{position:absolute;left:0}
+#cmx{display:block;width:100%;aspect-ratio:1/1;image-rendering:pixelated;border-radius:6px;cursor:crosshair;background:var(--dead)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font:11px var(--mono);color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.side{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px}
+.side h3{font:700 15px var(--mono)}
+.rtag{font:700 11px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid var(--org);color:var(--org);background:var(--orgs)}
+.rtag.dead{border-color:#888;color:#555;background:#eee}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.kv div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.kv small{display:block;font:10px var(--mono);color:var(--mute);letter-spacing:.03em}
+.kv b{font:600 13px var(--mono)}
+#cash{width:100%;height:110px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.diag{background:var(--orgs);border:1px solid #f3c6a5;border-radius:8px;color:#9a4210;padding:8px 10px;font:12px/1.5 var(--mono);margin-top:10px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.jump input{flex:1 1 140px}
+.jump input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:13px var(--mono)}
+</style>
+<section class="pane wrap" id="tmx" role="tabpanel" hidden>
+ <h2 class="lead" id="leadMx">1만 개 가게, 한 칸이 가게 하나예요</h2>
+ <p class="sub">세로 5줄씩이 위기 하나(SCN-01~20), 가로가 설계안이에요. 칸을 누르면 그 가게의 36개월 현금 흐름과 망한 이유가 나와요.</p>
+ <div class="wf">
+  <div class="wfh"><span class="ptag" id="wfTag">● 10,000 / 10,000 PARALLEL RUNS</span><h2>10,000-Scenario Wafer Matrix (100×100 Stores)</h2></div>
+  <p class="wfn" id="wfRun">36-month engine [computed] · run-20261016</p>
+  <div class="wfh">
+   <div class="seg" role="group" aria-label="보기"><button data-m="after" aria-pressed="true">Proposed (After)</button><button data-m="before" aria-pressed="false">Baseline (Before)</button><button data-m="delta" aria-pressed="false">Rescued Delta (+Saved)</button></div>
+   <span class="pill">500 Families × 20</span>
+   <button class="mbtn obtn" id="bResweep">⚡ Re-Sweep 10,000 Scenarios</button>
+  </div>
+  <div class="mx">
+   <div>
+    <div class="mxhead"><span>100×100 WAFER MATRIX · 1 CELL = 1 STORE</span><b id="mxRes">RESCUED BY LAYOUT: –</b></div>
+    <div class="mxw"><div class="ylab" id="ylab"></div><canvas id="cmx" width="100" height="100" tabindex="0" aria-label="1만 개 시나리오 격자. 방향키로 이동"></canvas></div>
+    <div class="legend" id="legend"></div>
+   </div>
+   <div class="side" id="side">
+    <div class="chips" role="group" aria-label="필터" id="fltr"><button data-f="all" aria-pressed="true">All 10K</button><button data-f="rescued" aria-pressed="false">★ Rescued</button><button data-f="top" aria-pressed="false">🏆 Top 1%</button><button data-f="choked" aria-pressed="false">⚠ Choked</button></div>
+    <div id="runBox"><p class="sub" style="margin:12px 0 0">칸을 눌러 가게 하나를 열어보세요.</p></div>
+    <div class="jump"><input id="runNo" type="number" min="1" max="10000" placeholder="Run # (1~10000)" aria-label="가게 번호"><button id="runGo" class="mbtn">Jump</button><button id="tour" class="mbtn">▶ Tour 10K</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.grid4{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
+.dt th,.dt td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+.dt th{font-weight:500;color:var(--mute);font-size:11px}
+.cellb{display:block;height:6px;border-radius:3px;background:var(--org);margin-top:4px}
+.best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin-bottom:14px}
+@media(max-width:820px){.best{grid-template-columns:minmax(0,1fr)}}
+.bc{background:var(--panel);border:1.5px solid #f0b48a;border-radius:16px;padding:16px}
+.bc small{font:500 11px var(--mono);color:var(--org)}
+.bc h3{font-size:24px;margin:4px 0 8px}
+.bc .n{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0}
+.bc .n b{display:block;font:700 24px var(--mono)}
+.bc .n span{font:11px var(--mono);color:var(--mute)}
+.roi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.roi svg{width:100%;height:220px;display:block}
+</style>
+<section class="pane wrap" id="tdist" role="tabpanel" hidden>
+ <h2 class="lead" id="leadDist">상권과 업종을 바꿔 가며, 살아남을 확률과 투자수익률을 비교해요</h2>
+ <p class="sub">상권 데이터(일 잠재 고객·임대료)와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
+ <div class="best">
+  <div class="bc" id="bestCard"><small>AI BEST · 계산 중</small><h3>–</h3></div>
+  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36M CUMULATIVE ROI · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
+ </div>
+ <div class="grid4 scroll"><table class="dt" id="distTbl"></table></div>
+ <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 누적 이익은 대출 상환 전 금액이에요. 회수 시점(BEP)은 누적 이익이 인테리어 투자를 넘는 달이에요.</p>
+ <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--org);min-height:36px;font:500 13px var(--mono)">+ 내 상권 데이터 붙여넣기</summary>
+  <p class="sub" style="margin:8px 0">서울 열린데이터광장·상권분석서비스에서 뽑은 값을 한 줄에 하나씩: 상권 이름, 일 잠재 고객(명), 월 임대료(만 원), 연 폐업률(%)</p>
+  <textarea id="csv" aria-label="상권 CSV" style="width:100%;min-height:90px;font:13px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:8px">망원동 포은로, 150, 300, 13</textarea>
+  <button id="csvBtn" class="mbtn" style="margin-top:8px">상권 목록에 추가</button> <span id="csvMsg" class="mono" style="font-size:12px;color:var(--mute)"></span>
+ </details>
+</section>
+
+<style>
+.big{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:baseline;margin:6px 0 16px}
+.big b{font:700 clamp(32px,5vw,46px)/1 var(--mono)}
+.big small{display:block;color:var(--mute);font:12px var(--mono)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.box h3{font-size:19px;margin:0 0 4px}
+.rows{display:grid;gap:6px;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:minmax(110px,200px) minmax(0,1fr) 96px;gap:10px;align-items:center;font-size:13px}
+.row .tr{display:grid;gap:3px}.row .tr i{display:block;height:8px;border-radius:2px}
+.row .v{font:12px var(--mono);color:var(--mute);text-align:right}
+.stack3{display:flex;height:20px;border-radius:4px;overflow:hidden}.stack3 i{display:block;height:100%}
+.duel{display:grid;gap:8px;margin-top:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--soft)}
+.card .who{font:700 11px var(--mono);padding:4px 8px;border-radius:6px;white-space:nowrap}
+.card.a .who{background:var(--dead);color:#fff}.card.d .who{background:var(--org);color:#fff}
+.card p{margin:2px 0}.card .res{font-size:13px;color:var(--mute)}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:10px 0}
+.spec div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.spec h4{margin:0 0 4px;font-size:15px}.spec ul{margin:0;padding-left:18px;font-size:14px}
+#cliffSvg{width:100%;height:260px;display:block}
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px;margin-top:10px}
+.test{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+.test b{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:#e7f3ea;color:var(--green)}
+.test b.f{background:#fde9e5;color:#c43a1f}
+.ref{font-size:14px}.ref li{margin:4px 0}
+</style>
+<section class="pane wrap" id="trep" role="tabpanel" hidden>
+ <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
+ <div class="big" id="bigNums"></div>
+ <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
+  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 LLM 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
+  <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
+ <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
+ <div class="box"><h3>위기별 생존율 — 기존 vs 제안</h3><p class="sub" style="margin:0">수요 자체가 꺾이는 위기(공사·쇠퇴·경쟁)는 설계로 못 막는 몫이 남아요. 그게 계약을 다시 생각할 신호예요.</p><div class="rows" id="perCrisis"></div></div>
+ <div class="box"><h3>기존 설계가 망한 이유</h3><div class="rows" id="causes"></div></div>
+ <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>
+ <div class="box"><h3 id="testT">검증 테스트 16개</h3><p class="sub" style="margin:0">원작처럼 결과가 나올 때마다 검증 항목 16개를 자동으로 확인해요.</p><div class="tests" id="tests"></div><p class="sub" id="reality" style="margin:12px 0 0"></p></div>
+ <details class="box"><summary style="cursor:pointer;color:var(--org);font:500 13px var(--mono);min-height:30px">계산식과 참고 자료</summary>
+  <ol class="ref">
+   <li><b>대기열</b> — 시간대별 도착률로 주문대와 바리스타를 M/M/c 대기행렬(Erlang C)로 계산하고, 용량을 넘으면 유체 근사. 기대 대기가 인내 시간을 넘으면 로지스틱 확률로 이탈. 픽업 대기 인원이 픽업 바 수용(폭 ÷ 0.55m)을 넘으면 혼잡도가 제조 시간을 늘려요.</li>
+   <li><b>좌석</b> — 필요 좌석 = 도착률 × 매장 이용 비율 × 체류시간(리틀의 법칙). 부족분의 절반은 테이크아웃 전환, 절반은 이탈.</li>
+   <li><b>동선</b> — 홀 면적(평수 × 3.3 × 0.7)에서 가구 면적을 뺀 여유 면적이 필요 통로보다 작으면 서비스 지연. 3D에서는 실제 배치로 통로 폭과 우회 거리를 측정해요(Robinson 격자 모델 방식).</li>
+   <li><b>재무</b> — 월 매출 = 처리 손님 × 객단가 × 30일 × 계절 × 위기 × 오픈 램프업(7개월) × 월별 잡음(±6%). 누적 현금 &lt; 0이면 파산, 36개월 버텨도 최근 6개월 적자거나 현금이 운영자금 절반 아래면 한계.</li>
+   <li><b>1만 개 스윕</b> — 설계안 500개 × 위기 20개, 같은 위기에는 같은 난수(공통 난수법).</li>
+   <li><b>개선 루프</b> — 가게 설계자는 이동 13가지 중 점수를 가장 올리는 수를 최대 3번 고르는 국소 탐색, 파산 설계자는 위기 1~2개 조합 190가지 중 상위 설계 하나라도 버틸 수 있는 것만 공격에 써요.</li>
+  </ol>
+  <p class="ref">참고: <a href="https://doi.org/10.1057/jos.2014.21">Robinson 외, Modelling without queues (2015)</a> · <a href="https://simpy.readthedocs.io/">SimPy</a> · <a href="https://arxiv.org/abs/1410.8603">레스토랑 생존분석 (arXiv 1410.8603)</a> · <a href="https://koreascience.kr/article/JAKO202411757681363.page">서울시 외식업종 상권 변화 예측 (2024)</a> · <a href="https://arxiv.org/abs/2508.14527">ScenGE (arXiv 2508.14527)</a> · <a href="https://blog.google/intl/ko-kr/company-news/inside-google/gdm-hackathon-2026-ten-thousand-stores/">원작 인터뷰</a></p>
+ </details>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* 만 개의 가게 재현판 — 계산 엔진
+   - 대기열: Erlang C(M/M/c) + 과부하 시 유체 근사, 대기 길면 이탈(로지스틱)
+   - 좌석: Little의 법칙으로 필요 좌석 계산, 부족분은 테이크아웃 전환/이탈
+   - 동선: 홀 여유 면적 → 서비스 시간 지연 계수, 픽업 대기 인원 > 픽업 바 수용 → 혼잡
+   - 재무: 36개월 월별 손익, 누적 현금 < 0 → 파산
+   - 시나리오: 설계안 500 × 위기 20 = 10,000, 위기별 공통 난수(CRN)
+   - 적대적 루프: 규칙 기반 (파산 설계자 = 탐욕적 위기 조합, 가게 설계자 = 국소 탐색) */
+var ENGINE = (function () {
+  'use strict';
+  var HOURS = [0.05, 0.10, 0.07, 0.05, 0.17, 0.15, 0.08, 0.06, 0.07, 0.07, 0.08, 0.05]; // 08~20시
+  var PEAK_IDX = [1, 4, 5];
+  var SEASON = [0.86, 0.86, 0.96, 1.04, 1.10, 1.05, 1.00, 1.00, 1.05, 1.10, 0.96, 1.00];
+  var DSTEP = 25, D_LEVELS = []; for (var dl = 25; dl <= 600; dl += DSTEP) D_LEVELS.push(dl);
+  var STAFF_IDX = [1, 4, 5, 10]; // 피크 인력 투입 시간대(9·12·13·18시)
+  var P_LEVELS = [1, 1.2, 1.4, 1.6];
+
+  function profile(peak) {
+    var w = HOURS.map(function (v, i) { return PEAK_IDX.indexOf(i) >= 0 ? v * peak : v; });
+    var s = w.reduce(function (a, b) { return a + b; }, 0);
+    return w.map(function (v) { return v / s; });
+  }
+  var PROFILES = P_LEVELS.map(profile);
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(r) { var u = r() || 1e-9, v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function erlangC(c, a) {
+    if (a >= c) return 1;
+    var sum = 0, term = 1;
+    for (var k = 0; k < c; k++) { if (k > 0) term *= a / k; sum += term; }
+    var top = term * a / c * c / (c - a);
+    return top / (sum + top);
+  }
+  function queue(lam, c, s) {
+    var mu = 1 / s, a = lam * s;
+    if (a < c * 0.95) return { W: erlangC(c, a) / (c * mu - lam), rate: lam, util: a / c };
+    var cap = c * mu * 0.95, ex = Math.max(0, lam - cap);
+    var Wb = erlangC(c, c * 0.95) / (c * mu - cap);
+    return { W: Math.min(Wb + ex * 30 / cap, 45), rate: Math.min(lam, cap), util: 1 };
+  }
+
+  /* ---------- 환경(상권·업종·가정값) ---------- */
+  var DISTRICTS = [
+    { id: 'seongsu', name: '성수 연무장길', D: 160, rent: 420, closure: 14 },
+    { id: 'yeonnam', name: '연남동', D: 150, rent: 360, closure: 13 },
+    { id: 'euljiro', name: '을지로3가', D: 165, rent: 330, closure: 15 },
+    { id: 'gangnam', name: '강남역 이면', D: 205, rent: 620, closure: 16 }
+  ];
+  var TYPES = {
+    cafe:   { name: '카페', price: 6500, cogs: 0.38, dine: 0.45, dwell: 45, s1: 0.75, s2: 2.4, patience: 6 },
+    bakery: { name: '베이커리', price: 9000, cogs: 0.40, dine: 0.30, dwell: 30, s1: 1.0, s2: 1.3, patience: 6 },
+    popup:  { name: '팝업', price: 13000, cogs: 0.48, dine: 0.10, dwell: 15, s1: 1.6, s2: 1.2, patience: 9 },
+    wine:   { name: '와인바', price: 30000, cogs: 0.38, dine: 0.90, dwell: 80, s1: 1.5, s2: 4.5, patience: 12 }
+  };
+  function makeEnv(o) {
+    o = o || {};
+    var dist = DISTRICTS.filter(function (x) { return x.id === (o.district || 'seongsu'); })[0] || DISTRICTS[0];
+    var t = TYPES[o.type || 'cafe'];
+    var e = {
+      district: dist.id, type: o.type || 'cafe',
+      pyeong: o.pyeong || 15,
+      D: o.D != null ? o.D : dist.D,
+      rent: o.rent != null ? o.rent : dist.rent,
+      price: (o.price != null ? o.price : t.price) / 10000,
+      cogs: o.cogs != null ? o.cogs : t.cogs,
+      cash0: o.cash0 != null ? o.cash0 : 3000,
+      wage: o.wage != null ? o.wage : 10320,
+      owner: o.owner != null ? o.owner : 300,
+      loan: o.loan != null ? o.loan : 220,
+      fixed: o.fixed != null ? o.fixed : 300,
+      dine: t.dine, dwell: t.dwell, s1: t.s1, s2: t.s2, patience: t.patience,
+      startMonth: 0
+    };
+    e.hall = e.pyeong * 3.3058 * 0.7;
+    e.wageHour = e.wage * 1.35 / 10000;
+    return e;
+  }
+
+  /* ---------- 설계안 ---------- */
+  function finish(d, env) {
+    d.seats = 2 * d.two + 4 * d.four + d.comm + d.bench;
+    var furn = d.two * 1.5 + d.four * 2.8 + d.comm * 0.7 + d.bench * 0.6;
+    d.free = env.hall - 5.5 - d.pickW * 0.6 - (d.md ? 1.6 : 0) - furn;
+    var need = 13 + d.pickW * 0.9;
+    var r = d.free / need;
+    d.spatial = d.spatialOverride || (r >= 1 ? 1 : 1 + (1 - r) * 0.9);
+    d.walk = d.walkOverride || (10.5 + d.seats * 0.12 + (d.md ? 1.4 : 0) + Math.max(0, 1 - r) * 4);
+    d.key = [d.two, d.four, d.comm, d.bench, d.pickW, d.pos, d.bar, d.machine, d.md].join('|');
+    return d;
+  }
+  function feasible(d) { return d.free >= 5 && d.two >= 0 && d.four >= 0 && d.comm >= 0; }
+  function clone(d) { return { two: d.two, four: d.four, comm: d.comm, bench: d.bench, pickW: d.pickW, pos: d.pos, bar: d.bar, machine: d.machine, md: d.md, name: d.name }; }
+  var CURRENT = { two: 6, four: 1, comm: 4, bench: 3, pickW: 1.2, pos: 1, bar: 2, machine: 1, md: 1, name: '현재 안 (좌석 우선)' };
+
+  function genDesigns(env, n) {
+    var r = rng(20261016), out = [], seen = {};
+    var c0 = finish(clone(CURRENT), env); out.push(c0); seen[c0.key] = 1;
+    var pick = function (a) { return a[Math.floor(r() * a.length)]; };
+    var guard = 0;
+    while (out.length < n && guard++ < 200000) {
+      var d = finish({
+        two: pick([0, 1, 2, 3, 4, 5, 6, 7]), four: pick([0, 0, 1, 2, 3]), comm: pick([0, 4, 6, 8]),
+        bench: pick([0, 3, 4]), pickW: pick([1.2, 1.8, 2.4, 3.0, 3.6]), pos: pick([1, 1, 2]),
+        bar: pick([1, 2, 2, 3]), machine: pick([1, 1, 0.85]), md: pick([0, 1])
+      }, env);
+      if (!feasible(d) || seen[d.key]) continue;
+      seen[d.key] = 1; out.push(d);
+    }
+    out.forEach(function (d, i) { d.id = i; d.family = Math.floor(i / 20) + 1; d.variant = i % 20 + 1; if (!d.name) d.name = '설계안 #' + String(i).padStart(3, '0'); });
+    return out;
+  }
+  function describe(d) {
+    var p = [];
+    if (d.two) p.push('2인 테이블 ' + d.two); if (d.four) p.push('4인 ' + d.four);
+    if (d.comm) p.push('공용 바 ' + d.comm + '석'); if (d.bench) p.push('창가 벤치 ' + d.bench + '석');
+    p.push('픽업 바 ' + d.pickW.toFixed(1) + 'm'); p.push('바리스타 ' + d.bar + '명');
+    if (d.pos === 2) p.push('키오스크'); if (d.machine < 1) p.push('3그룹 머신'); if (d.md) p.push('MD 진열대');
+    return p.join(' · ');
+  }
+
+  /* ---------- 시간대 평가 + 캐시 ---------- */
+  function staffAt(d, h) { return STAFF_IDX.indexOf(h) >= 0 ? d.bar : (d.bar >= 3 ? 2 : 1); }
+  function laborHours(d) { return Math.max(0, 4 * d.bar + 8 * (d.bar >= 3 ? 2 : 1) - 8); }
+  function hourEval(d, lamH, env, svcMul, bars) {
+    bars = bars || d.bar;
+    var needSeats = lamH * env.dine * env.dwell;
+    var seatLoss = needSeats <= d.seats ? 0 : 1 - d.seats / needSeats;
+    var lam = lamH * (1 - env.dine * seatLoss * 0.5);
+    var sp = d.spatial, pLeave = 0, r1, r2, W = 0, crowd = 0, lamEff = lam;
+    for (var it = 0; it < 4; it++) {
+      lamEff = lam * (1 - pLeave);
+      r1 = queue(lamEff, d.pos, env.s1 * sp);
+      r2 = queue(r1.rate, bars, env.s2 * d.machine * sp * svcMul * (1 + 0.12 * crowd));
+      var waitingPick = r1.rate * (r2.W + env.s2);
+      crowd = 0.5 * crowd + 0.5 * Math.max(0, waitingPick - d.pickW / 0.55);
+      W = Math.min(60, r1.W + r2.W + crowd * 0.35 + d.walk / 50);
+      pLeave = 0.5 * pLeave + 0.5 / (1 + Math.exp(-(W - env.patience) / 1.3));
+    }
+    return { served: r2.rate, W: W, lostWait: lam - r2.rate, lostSeat: lamH - lam, crowd: crowd, u1: r1.util, u2: r2.util };
+  }
+  function buildCache(d, env) {
+    var tab = [];
+    for (var pi = 0; pi < P_LEVELS.length; pi++) {
+      var row = [];
+      for (var di = 0; di < D_LEVELS.length; di++) {
+        var D = D_LEVELS[di], prof = PROFILES[pi];
+        var a = { served: 0, Wsum: 0, lostWait: 0, lostSeat: 0, crowd: 0, u1: 0, u2: 0, peakW: 0 };
+        for (var h = 0; h < 12; h++) {
+          var lamH = D * prof[h] / 60;
+          var r = hourEval(d, lamH, env, 1, staffAt(d, h));
+          a.served += r.served * 60; a.Wsum += r.W * r.served * 60;
+          a.lostWait += r.lostWait * 60; a.lostSeat += r.lostSeat * 60;
+          a.crowd = Math.max(a.crowd, r.crowd); a.u1 = Math.max(a.u1, r.u1); a.u2 = Math.max(a.u2, r.u2);
+          if (PEAK_IDX.indexOf(h) >= 0) a.peakW = Math.max(a.peakW, r.W);
+        }
+        a.W = a.served > 0 ? a.Wsum / a.served : 0;
+        row.push(a);
+      }
+      tab.push(row);
+    }
+    d.cache = tab; d.cacheEnv = env;
+    return tab;
+  }
+  function lookup(d, D, peak) {
+    var tab = d.cache;
+    var pi = 0; while (pi < P_LEVELS.length - 1 && P_LEVELS[pi + 1] <= peak) pi++;
+    var pf = pi < P_LEVELS.length - 1 ? Math.min(1, Math.max(0, (peak - P_LEVELS[pi]) / (P_LEVELS[pi + 1] - P_LEVELS[pi]))) : 0;
+    var x = (D - D_LEVELS[0]) / DSTEP, i0 = Math.max(0, Math.min(D_LEVELS.length - 2, Math.floor(x))), f = Math.max(0, Math.min(1, x - i0));
+    if (D < D_LEVELS[0]) f = 0;
+    function at(p) {
+      var A = tab[p][i0], B = tab[p][i0 + 1], o = {};
+      for (var k in A) o[k] = A[k] + (B[k] - A[k]) * f;
+      if (D < D_LEVELS[0]) { var s = D / D_LEVELS[0]; o.served *= s; o.lostWait *= s; o.lostSeat *= s; }
+      return o;
+    }
+    var a = at(pi);
+    if (pf > 0) { var b = at(pi + 1); for (var k in a) a[k] += (b[k] - a[k]) * pf; }
+    return a;
+  }
+
+  /* ---------- 위기 20개 ---------- */
+  function on(m, a, b) { return m >= a && (b == null || m <= b); }
+  var CRISES = [
+    { name: '표준 운영', short: '표준', fx: function () { return {}; } },
+    { name: '장마 집중호우 (7~8월)', short: '폭우', fx: function (m, c) { return c === 6 || c === 7 ? { dem: 0.74, peak: 1.25 } : {}; } },
+    { name: '원두값 급등 (10개월차~)', short: '원두', fx: function (m) { return on(m, 10) ? { cogs: 0.07 } : {}; } },
+    { name: '도보 1분 경쟁 카페 입점 (8개월차~)', short: '경쟁', fx: function (m) { return on(m, 8) ? { dem: 0.82 } : {}; } },
+    { name: '저가 프랜차이즈 입점 (14개월차~)', short: '저가', fx: function (m) { return on(m, 14) ? { dem: 0.87, price: 0.95 } : {}; } },
+    { name: '재계약 임대료 인상 (13·25개월차)', short: '임대료', fx: function (m) { return on(m, 25) ? { rent: 1.3 } : on(m, 13) ? { rent: 1.15 } : {}; } },
+    { name: '최저임금 인상 (매년)', short: '임금', fx: function (m) { return on(m, 25) ? { labor: 1.12 } : on(m, 13) ? { labor: 1.06 } : {}; } },
+    { name: '앞 도로 공사 (5~10개월차)', short: '공사', fx: function (m) { return on(m, 5, 10) ? { dem: 0.68 } : {}; } },
+    { name: '상권 쇠퇴 (12개월차부터 월 1.2%↓)', short: '쇠퇴', fx: function (m) { return on(m, 12) ? { dem: Math.pow(0.988, m - 11) } : {}; } },
+    { name: '핵심 직원 이탈 (6~8개월차)', short: '이탈', fx: function (m) { return on(m, 6, 8) ? { svc: 1.35 } : {}; } },
+    { name: 'SNS 바이럴 폭주 (3~5개월차)', short: '바이럴', fx: function (m) { return on(m, 3, 5) ? { dem: 1.55, peak: 1.4 } : {}; } },
+    { name: '폭염 (6~8월)', short: '폭염', fx: function (m, c) { return c >= 5 && c <= 7 ? { dem: 0.92, cogs: 0.01 } : {}; } },
+    { name: '한파·비수기 (12~2월)', short: '한파', fx: function (m, c) { return c === 11 || c <= 1 ? { dem: 0.84 } : {}; } },
+    { name: '배달 수수료 인상 (6개월차~)', short: '수수료', fx: function (m) { return on(m, 6) ? { cogs: 0.025 } : {}; } },
+    { name: '전기·가스요금 인상 (9개월차~)', short: '에너지', fx: function (m) { return on(m, 9) ? { fixed: 45 } : {}; } },
+    { name: '인근 팝업 종료, 주말 유입↓ (18개월차~)', short: '유입', fx: function (m) { return on(m, 18) ? { dem: 0.9 } : {}; } },
+    { name: '오피스 입주로 피크 집중 (10개월차~)', short: '피크', fx: function (m) { return on(m, 10) ? { dem: 1.12, peak: 1.6 } : {}; } },
+    { name: '위생 점검 영업정지 7일 (11개월차)', short: '정지', fx: function (m) { return m === 11 ? { dem: 0.77 } : {}; } },
+    { name: '대출 금리 인상 (12개월차~)', short: '금리', fx: function (m) { return on(m, 12) ? { fixed: 60 } : {}; } },
+    { name: '경기 침체 복합 위기 (6개월차~)', short: '침체', fx: function (m) { return on(m, 6) ? { dem: 0.88, cogs: 0.03 } : {}; } }
+  ];
+  function compose(list) {
+    return function (m, c) {
+      var o = { dem: 1, peak: 1, cogs: 0, rent: 1, labor: 1, fixed: 0, price: 1, svc: 1 };
+      list.forEach(function (ci) {
+        var f = CRISES[ci].fx(m, c);
+        if (f.dem) o.dem *= f.dem; if (f.peak) o.peak = Math.max(o.peak, f.peak);
+        if (f.cogs) o.cogs += f.cogs; if (f.rent) o.rent *= f.rent; if (f.labor) o.labor *= f.labor;
+        if (f.fixed) o.fixed += f.fixed; if (f.price) o.price *= f.price; if (f.svc) o.svc *= f.svc;
+      });
+      return o;
+    };
+  }
+  var FX = CRISES.map(function (c, i) { return compose([i]); });
+
+  /* ---------- 36개월 시뮬레이션 ---------- */
+  function simulate(d, fx, env, seed, detail) {
+    if (!d.cache || d.cacheEnv !== env) buildCache(d, env);
+    var r = rng(seed), cash = env.cash0, rep = 1, status = 'survived', month = 36;
+    var profits = [], cashes = [], agg = { dem: 0, served: 0, lostWait: 0, lostSeat: 0, crowd: 0, u1: 0, u2: 0, labor: 0, rev: 0, W: 0, peakW: 0 };
+    for (var m = 1; m <= 36; m++) {
+      var cal = (env.startMonth + m - 1) % 12;
+      var f = fx(m, cal);
+      var ramp = Math.min(1, 0.55 + 0.45 * (m - 1) / 6);
+      var noise = 1 + gauss(r) * 0.06;
+      var D = env.D * ramp * SEASON[cal] * f.dem * noise * rep;
+      // 직원 이탈(svc)은 제조 용량 감소 → 피크 강도로 근사
+      var q = lookup(d, D, f.peak * (f.svc > 1 ? f.svc * 0.95 : 1));
+      var price = env.price * f.price;
+      var rev = q.served * 30 * price * (1 + env.dine * 0.08 * Math.min(1, d.seats / 12));
+      var labor = laborHours(d) * 30 * env.wageHour * f.labor;
+      var extra = (d.pos === 2 ? 18 : 0) + (d.machine < 1 ? 35 : 0) + (d.md ? -25 : 0); // MD는 굿즈·원두 판매로 +25
+      var fixed = env.rent * f.rent + env.fixed + f.fixed + env.owner + env.loan + extra;
+      var profit = rev * (1 - env.cogs - f.cogs) - labor - fixed;
+      cash += profit;
+      if (q.peakW > 9) rep *= 0.975; else rep = Math.min(1, rep * 1.01);
+      profits.push(profit); cashes.push(cash);
+      agg.dem += D; agg.served += q.served; agg.lostWait += q.lostWait; agg.lostSeat += q.lostSeat;
+      agg.crowd += q.crowd; agg.u1 = Math.max(agg.u1, q.u1); agg.u2 = Math.max(agg.u2, q.u2);
+      agg.labor += labor; agg.rev += rev; agg.W += q.W; agg.peakW = Math.max(agg.peakW, q.peakW);
+      if (cash < 0) { status = 'collapsed'; month = m; break; }
+    }
+    var n = profits.length;
+    if (status !== 'collapsed') {
+      var last = profits.slice(-6).reduce(function (a, b) { return a + b; }, 0) / 6;
+      if (last <= 0 || cash < env.cash0 * 0.5) status = 'marginal';
+    }
+    var res = { status: status, month: month, cash: cash, avgW: agg.W / n, servedDay: agg.served / n, peakW: agg.peakW };
+    if (status !== 'survived') res.cause = cause(agg, n);
+    if (detail) { res.profits = profits; res.cashes = cashes; res.agg = agg; }
+    return res;
+  }
+  function cause(a, n) {
+    var lw = a.lostWait / Math.max(1, a.dem), ls = a.lostSeat / Math.max(1, a.dem);
+    if (lw > 0.1) return a.crowd / n > 0.6 ? '픽업 동선 엉킴' : (a.u2 >= a.u1 ? '제조 대기열 병목' : '주문 대기열 병목');
+    if (ls > 0.07) return '좌석 부족';
+    if (a.labor > a.rev * 0.28) return '인건비 과다';
+    return '수요 부족·고정비';
+  }
+
+  /* ---------- 10,000 스윕 ---------- */
+  function sweep(designs, env) {
+    var out = new Array(designs.length * CRISES.length);
+    for (var i = 0; i < designs.length; i++) {
+      var d = designs[i];
+      if (!d.cache || d.cacheEnv !== env) buildCache(d, env);
+      for (var c = 0; c < CRISES.length; c++) out[c * designs.length + i] = simulate(d, FX[c], env, 1000 + c);
+    }
+    return out;
+  }
+  // 서비스 기준: 표준 운영 피크 대기가 3분을 넘으면 감점 (원작의 'Passed Wait' 기준에 해당)
+  function score(d, env) {
+    var s = 0, worst = 1e9, pen = 0;
+    for (var c = 0; c < CRISES.length; c++) {
+      var r = simulate(d, FX[c], env, 1000 + c);
+      if (c === 0) pen = Math.max(0, r.peakW - 3) * 1.5;
+      s += r.status === 'survived' ? 2 : r.status === 'marginal' ? 1 : 0;
+      worst = Math.min(worst, r.cash);
+    }
+    return s - pen + Math.max(-1, Math.min(1, worst / 20000)) * 0.9;
+  }
+
+  /* ---------- 가게 설계자: 이동 후보 ---------- */
+  var MOVES = [
+    { label: '2인 테이블 2개 제거', ok: function (d) { return d.two >= 2; }, ap: function (d) { d.two -= 2; } },
+    { label: '2인 테이블 2개 추가', ok: function () { return true; }, ap: function (d) { d.two += 2; } },
+    { label: '픽업 바 +0.6m 확장', ok: function (d) { return d.pickW < 3.6; }, ap: function (d) { d.pickW = +(d.pickW + 0.6).toFixed(1); } },
+    { label: '픽업 바 -0.6m 축소', ok: function (d) { return d.pickW > 1.2; }, ap: function (d) { d.pickW = +(d.pickW - 0.6).toFixed(1); } },
+    { label: '바리스타 1명 추가', ok: function (d) { return d.bar < 3; }, ap: function (d) { d.bar++; } },
+    { label: '바리스타 1명 감축', ok: function (d) { return d.bar > 1; }, ap: function (d) { d.bar--; } },
+    { label: '키오스크 도입', ok: function (d) { return d.pos === 1; }, ap: function (d) { d.pos = 2; } },
+    { label: '키오스크 철수', ok: function (d) { return d.pos === 2; }, ap: function (d) { d.pos = 1; } },
+    { label: '3그룹 머신 교체', ok: function (d) { return d.machine === 1; }, ap: function (d) { d.machine = 0.85; } },
+    { label: '4인 테이블 → 공용 바 4석', ok: function (d) { return d.four >= 1; }, ap: function (d) { d.four--; d.comm += 4; } },
+    { label: '창가 벤치 철거', ok: function (d) { return d.bench > 0; }, ap: function (d) { d.bench = 0; } },
+    { label: 'MD 진열대 철거', ok: function (d) { return d.md === 1; }, ap: function (d) { d.md = 0; } },
+    { label: 'MD 진열대 설치', ok: function (d) { return d.md === 0; }, ap: function (d) { d.md = 1; } }
+  ];
+  function neighbors(d, env) {
+    var out = [];
+    MOVES.forEach(function (mv) {
+      if (!mv.ok(d)) return;
+      var n = clone(d); mv.ap(n); finish(n, env);
+      if (feasible(n)) { n.move = mv.label; out.push(n); }
+    });
+    return out;
+  }
+  function improve(d, env, rounds, memo) {
+    var cur = finish(clone(d), env), curS = memoScore(cur, env, memo), log = [];
+    for (var k = 0; k < rounds; k++) {
+      var best = null, bestS = curS + 0.05;
+      neighbors(cur, env).forEach(function (n) { var s = memoScore(n, env, memo); if (s > bestS) { bestS = s; best = n; } });
+      if (!best) break;
+      log.push(best.move); best.name = d.name; cur = best; curS = bestS;
+    }
+    cur.moves = log; cur.score = curS; cur.id = d.id; cur.family = d.family; cur.variant = d.variant;
+    return cur;
+  }
+  function memoScore(d, env, memo) {
+    if (memo && memo[d.key] != null) return memo[d.key];
+    var s = score(d, env); if (memo) memo[d.key] = s; return s;
+  }
+
+  /* ---------- 파산 설계자 vs 가게 설계자 (현재 안 대상) ---------- */
+  function finalCash(d, list, env) { return simulate(d, compose(list), env, 7777); }
+  // 파산 설계자: "설계로 버틸 수 있는(참조 설계 중 하나라도 생존) 위기 조합" 중 현재 설계에 가장 치명적인 것
+  function attack(d, env, ref, beat) {
+    var combos = [];
+    for (var a = 1; a < CRISES.length; a++) { combos.push([a]); for (var b = a + 1; b < CRISES.length; b++) combos.push([a, b]); }
+    var best = null, bestR = null;
+    combos.forEach(function (cb) {
+      var k = cb.join(',');
+      if (beat[k] == null) beat[k] = ref.some(function (rd) { return finalCash(rd, cb, env).status !== 'collapsed'; });
+      if (!beat[k]) return;
+      var r = finalCash(d, cb, env);
+      var worse = !bestR || (r.status === 'collapsed' && bestR.status !== 'collapsed') ||
+        (r.status === 'collapsed' && bestR.status === 'collapsed' ? r.month < bestR.month : (r.status !== 'collapsed' && bestR.status !== 'collapsed' && r.cash < bestR.cash));
+      if (worse) { best = cb; bestR = r; }
+    });
+    return { list: best || [0], res: bestR || finalCash(d, [0], env) };
+  }
+  function duel(d0, env, rounds, ref) {
+    var memo = {}, beat = {}, hist = [], cur = finish(clone(d0), env), log = [];
+    for (var r = 1; r <= rounds; r++) {
+      var atk = attack(cur, env, ref, beat);
+      log.push({ who: 'attack', round: r, list: atk.list, res: atk.res });
+      // 방어: 공격 조합 + 위기 20개 점수로 국소 탐색
+      hist.push(atk.list);
+      var evalD = function (n) {
+        var tot = memoScore(n, env, memo);
+        hist.forEach(function (cb) {
+          var a = finalCash(n, cb, env);
+          tot += (a.status === 'survived' ? 8 : a.status === 'marginal' ? 5 : a.month / 9) + Math.max(-1, Math.min(1, a.cash / 20000));
+        });
+        return tot;
+      };
+      var curE = evalD(cur), moves = [];
+      for (var k = 0; k < 4; k++) {
+        var best = null, bestE = curE + 0.05;
+        var curW = simulate(cur, FX[0], env, 1000).peakW;
+        var okW = function (n) { var w = simulate(n, FX[0], env, 1000).peakW; return w <= 3 || w <= curW + 1e-9; };
+        var nb = neighbors(cur, env).filter(okW);
+        nb.forEach(function (n) { var e = evalD(n); if (e > bestE) { bestE = e; best = n; best.mv = [n.move]; } });
+        if (!best) { // 한 수로 안 되면 두 수 앞까지 탐색
+          nb.forEach(function (n) { neighbors(n, env).filter(okW).forEach(function (n2) { var e = evalD(n2); if (e > bestE) { bestE = e; best = n2; best.mv = [n.move, n2.move]; } }); });
+        }
+        if (!best) break;
+        moves = moves.concat(best.mv); best.name = d0.name; cur = best; curE = bestE;
+      }
+      var after = finalCash(cur, atk.list, env);
+      log.push({ who: 'defend', round: r, moves: moves, res: after, design: finish(clone(cur), env) });
+      if (!moves.length) break;
+    }
+    cur.name = '제안 안 (방어 설계)';
+    return { design: cur, log: log };
+  }
+
+  /* ---------- 임계점 ---------- */
+  function cliff(designs, env, from, to, step) {
+    var rows = [];
+    for (var D = from; D <= to; D += step) {
+      var e2 = Object.assign({}, env, { D: D });
+      var best = null, bestS = -1;
+      designs.forEach(function (d) {
+        var dd = d; if (dd.cacheEnv !== env) buildCache(dd, env);
+        var s = 0;
+        var worst = 1e9;
+        for (var c = 0; c < CRISES.length; c += 1) { var r = simulateWithCache(dd, FX[c], e2, env, 1000 + c); s += r.status === 'survived' ? 2 : r.status === 'marginal' ? 1 : 0; worst = Math.min(worst, r.cash); }
+        s += Math.max(-1, Math.min(1, worst / 20000)) * 0.9;
+        if (s > bestS) { bestS = s; best = dd; }
+      });
+      var base = simulateWithCache(best, FX[0], e2, env, 1000);
+      rows.push({ D: D, best: best, score: Math.floor(bestS), cups: base.servedDay, status: base.status });
+    }
+    return rows;
+  }
+  // 캐시는 절대 수요(D) 기준이라 env.D만 바뀐 환경에서도 재사용
+  function simulateWithCache(d, fx, e2, envCache, seed) {
+    var keep = d.cacheEnv; d.cacheEnv = e2; var r = simulate(d, fx, e2, seed); d.cacheEnv = keep; return r;
+  }
+
+  return {
+    HOURS: HOURS, CRISES: CRISES, FX: FX, DISTRICTS: DISTRICTS, TYPES: TYPES, CURRENT: CURRENT,
+    makeEnv: makeEnv, genDesigns: genDesigns, finish: finish, clone: clone, describe: describe, buildCache: buildCache,
+    simulate: simulate, sweep: sweep, score: score, improve: improve, memoScore: memoScore,
+    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile
+  };
+})();
+if (typeof module !== 'undefined') module.exports = ENGINE;
+
+</script>
+<script>
+{
+const E = ENGINE;
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const pct = (a, b) => (a / b * 100).toFixed(1) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = { org: '#ee6a1f', pale: '#f7bd8b', dead: '#2b2b2b', gray: '#deded9', ink: '#1d1d1b', mute: '#76766f', line: '#e3e3de', green: '#3f8f4f' };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const secs = min => Math.round(min * 60);
+const won = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v)) + '만';
+const ST = { survived: '생존', marginal: '한계', collapsed: '파산' };
+const EN = { seongsu: 'SEONGSU YEONMUJANG-GIL', yeonnam: 'YEONNAM-DONG', euljiro: 'EULJIRO 3-GA', gangnam: 'GANGNAM STN. BACKSTREET' };
+const TYPEEN = { cafe: 'SPECIALTY CAFE', bakery: 'BAKERY', popup: 'POP-UP STORE', wine: 'WINE BAR' };
+const DMUL = { cafe: 1, bakery: 0.75, popup: 0.5, wine: 0.22 };
+const S = { run: 0, type: 'cafe' };
+
+/* ---------- 입력 ---------- */
+function fillDistricts(sel) { $('iDist').innerHTML = E.DISTRICTS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join(''); if (sel) $('iDist').value = sel; }
+function applyPreset() {
+  const d = E.DISTRICTS.find(x => x.id === $('iDist').value), t = E.TYPES[S.type];
+  $('iD').value = Math.round(d.D * DMUL[S.type]); $('iRent').value = d.rent; $('iPrice').value = t.price; $('iCogs').value = Math.round(t.cogs * 100);
+  ctxText();
+}
+function ctxText() {
+  const d = E.DISTRICTS.find(x => x.id === $('iDist').value);
+  $('ctxTxt').textContent = `${EN[d.id] || d.name.toUpperCase()} · ${TYPEEN[S.type]} (${$('iPy').value}PY)`;
+}
+function readEnv() {
+  const n = id => +$(id).value;
+  const e = E.makeEnv({ district: $('iDist').value, type: S.type, pyeong: n('iPy'), D: n('iD'), price: n('iPrice'), rent: n('iRent'),
+    cash0: n('iCash'), cogs: n('iCogs') / 100, wage: n('iWage'), owner: n('iOwner'), loan: n('iLoan'), fixed: n('iFixed') });
+  e.inv = n('iInv'); return e;
+}
+function envLike(env, over) { // env를 바꿔 새 환경 만들기
+  const e = E.makeEnv(Object.assign({ district: env.district, type: env.type, pyeong: env.pyeong, D: env.D, price: env.price * 10000, rent: env.rent,
+    cash0: env.cash0, cogs: env.cogs, wage: env.wage, owner: env.owner, loan: env.loan, fixed: env.fixed }, over));
+  e.inv = env.inv; return e;
+}
+function prog(p, msg) { $('prog').style.width = (p * 100).toFixed(1) + '%'; if (msg) $('stage').textContent = msg; }
+function setType(t) { S.type = t; for (const b of $('typeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.type === t); applyPreset(); }
+
+/* ---------- 파이프라인 ---------- */
+async function run() {
+  const my = ++S.run, env = readEnv(); S.env = env; ctxText();
+  prog(0.02, '설계안 500개 생성 중…'); await tick();
+  const designs = E.genDesigns(env, 500); S.designs = designs;
+  const before = new Array(10000);
+  for (let i = 0; i < 500; i += 25) {
+    for (let j = i; j < i + 25; j++) for (let c = 0; c < 20; c++) before[c * 500 + j] = E.simulate(designs[j], E.FX[c], env, 1000 + c);
+    const n = fmt((i + 25) * 20); $('k1').textContent = n + ' / 10,000'; $('wfTag').textContent = `● ${n} / 10,000 PARALLEL RUNS`;
+    prog(0.02 + 0.13 * (i + 25) / 500, `기존 설계 36개월 엔진 실행… ${n} / 10,000`); await tick(); if (my !== S.run) return;
+  }
+  S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.dist = S.tests = null;
+  renderKpi(); drawMatrix();
+  const memo = {}, after = new Array(500);
+  for (let i = 0; i < 500; i += 10) {
+    for (let j = i; j < i + 10; j++) {
+      let all = true; for (let c = 0; c < 20; c++) if (before[c * 500 + j].status !== 'survived') { all = false; break; }
+      if (all) { const k = E.finish(E.clone(designs[j]), env); k.moves = []; k.id = j; k.family = designs[j].family; k.variant = designs[j].variant; after[j] = k; }
+      else after[j] = E.improve(designs[j], env, 3, memo);
+    }
+    prog(0.15 + 0.5 * (i + 10) / 500, `가게 설계자가 설계안을 고치는 중… ${i + 10} / 500`); await tick(); if (my !== S.run) return;
+  }
+  S.after = after;
+  const afterRes = new Array(10000);
+  for (let i = 0; i < 500; i += 50) {
+    for (let j = i; j < i + 50; j++) for (let c = 0; c < 20; c++) afterRes[c * 500 + j] = E.simulate(after[j], E.FX[c], env, 1000 + c);
+    prog(0.65 + 0.07 * (i + 50) / 500, 'Re-Sweep 10,000 Scenarios…'); await tick(); if (my !== S.run) return;
+  }
+  S.afterRes = afterRes; renderKpi(); drawMatrix();
+  $('wfRun').textContent = `36-month engine [computed] · ${fmt(count(afterRes, 'survived'))} / 10,000 survived · run-${Date.now().toString(16).slice(-6)}`;
+  prog(0.73, '파산 설계자와 가게 설계자가 대결 중…'); await tick();
+  S.ref = after.map((d, i) => ({ d, s: d.score != null ? d.score : 40 + i * 1e-6 })).filter(x => E.simulate(x.d, E.FX[0], env, 1000).peakW <= 3).sort((a, b) => b.s - a.s).slice(0, 25).map(x => x.d);
+  if (S.ref.length < 5) S.ref = after.slice().sort((a, b) => (b.score || 40) - (a.score || 40)).slice(0, 25);
+  S.duel = E.duel(designs[0], env, 3, S.ref); S.duel.design = E.finish(S.duel.design, env);
+  renderDuel(); build3d(); renderReport();
+  const rows = [], lo = Math.max(40, Math.round(env.D * 0.55 / 10) * 10), hi = Math.round(env.D * 1.6 / 10) * 10;
+  for (let D = lo; D <= hi; D += 10) {
+    rows.push(E.cliff(after, env, D, D, 10)[0]);
+    prog(0.75 + 0.12 * (D - lo) / (hi - lo), `임계점 찾는 중… 일 잠재 고객 ${D}명`); await tick(); if (my !== S.run) return;
+  }
+  S.cliff = rows; renderReport();
+  await runDistricts(my); if (my !== S.run) return;
+  runTests(); renderReport();
+  prog(1, `완료 · ${E.DISTRICTS.find(x => x.id === env.district).name} ${E.TYPES[env.type].name} ${env.pyeong}평 · 10,000 scenarios × 36 months`);
+}
+
+/* ---------- KPI ---------- */
+function count(arr, s) { let n = 0; for (const r of arr) if (r && r.status === s) n++; return n; }
+function rescuedN() { let n = 0; for (let i = 0; i < 10000; i++) if (S.before[i].status !== 'survived' && S.afterRes[i].status === 'survived') n++; return n; }
+function renderKpi() {
+  const b = S.before; if (!b) return;
+  const bs = count(b, 'survived');
+  $('k3').textContent = `${fmt(bs)} (${pct(bs, 10000)})`; $('k3s').textContent = `기존 설계 · 파산 ${fmt(count(b, 'collapsed'))}`;
+  if (!S.afterRes) { $('k2').textContent = '계산 중…'; $('k4').textContent = '–'; return; }
+  const as = count(S.afterRes, 'survived'), rs = rescuedN();
+  $('k2').textContent = `${fmt(as)} (${pct(as, 10000)})`; $('k4').textContent = `+${fmt(rs)} Saved`;
+  $('mxRes').textContent = `RESCUED BY LAYOUT: +${fmt(rs)} STORES`;
+}
+
+/* ---------- 탭 ---------- */
+function showTab(t) {
+  for (const x of $('tabs').querySelectorAll('button')) x.setAttribute('aria-selected', x.dataset.t === t);
+  for (const p of document.querySelectorAll('section.pane')) p.hidden = p.id !== t;
+  if (t === 't3d') resize3d(); if (t === 'tmx') drawMatrix(); if (t === 'trep') renderReport(); if (t === 'tdist') renderDist();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showTab(b.dataset.t); });
+
+/* ---------- 웨이퍼 매트릭스 ---------- */
+S.mode = 'after'; S.sel = null; S.filter = 'all';
+function idxToRC(k) { const c = Math.floor(k / 500), i = k % 500; return { r: c * 5 + Math.floor(i / 100), col: i % 100, c, i }; }
+function rcToIdx(r, col) { return Math.floor(r / 5) * 500 + (r % 5) * 100 + col; }
+function cellColor(k) {
+  const b = S.before[k], a = S.afterRes ? S.afterRes[k] : null;
+  const st = s => s === 'survived' ? C.org : s === 'marginal' ? C.pale : C.dead;
+  if (S.mode === 'before' || !a) return st(b.status);
+  if (S.mode === 'after') return st(a.status);
+  if (b.status !== 'survived' && a.status === 'survived') return C.org;
+  if (a.status === 'collapsed') return C.dead;
+  if (a.status === 'marginal') return C.pale;
+  return '#d9d9d3';
+}
+function passes(k) {
+  const f = S.filter, b = S.before[k], a = S.afterRes && S.afterRes[k];
+  if (f === 'rescued') return a && b.status !== 'survived' && a.status === 'survived';
+  if (f === 'choked') return b.status !== 'survived' && /병목|동선|좌석/.test(b.cause || '');
+  if (f === 'top') return a && a.cash >= S.topCut;
+  return true;
+}
+const RGB = {}; function rgb(h) { if (!RGB[h]) RGB[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return RGB[h]; }
+function drawMatrix() {
+  if (!S.before) return;
+  const cv = $('cmx'), g = cv.getContext('2d'), img = g.createImageData(100, 100);
+  if (S.afterRes && S.filter === 'top') { const cs = S.afterRes.map(r => r.cash).sort((x, y) => y - x); S.topCut = cs[99]; }
+  for (let k = 0; k < 10000; k++) {
+    const { r, col } = idxToRC(k), p = (r * 100 + col) * 4, c = rgb(cellColor(k)), on = passes(k);
+    img.data[p] = c[0]; img.data[p + 1] = c[1]; img.data[p + 2] = c[2]; img.data[p + 3] = on ? 255 : 45;
+  }
+  g.putImageData(img, 0, 0);
+  if (S.sel != null) { const { r, col } = idxToRC(S.sel); g.strokeStyle = '#fff'; g.lineWidth = 0.7; g.strokeRect(col - 0.8, r - 0.8, 2.6, 2.6); }
+  $('ylab').innerHTML = [0, 1, 2, 3, 4, 5, 9, 14, 19].map(c => `<span style="top:${c * 5 + 1.2}%">SCN-${String(c + 1).padStart(2, '0')}</span>`).join('');
+  const src = S.mode === 'before' || !S.afterRes ? S.before : S.afterRes;
+  const lg = S.mode === 'delta' ? [[C.org, 'RESCUED'], ['#d9d9d3', 'ALREADY SURVIVED'], [C.pale, 'MARGINAL'], [C.dead, 'COLLAPSED']] : [[C.org, `SURVIVED (${fmt(count(src, 'survived'))})`], [C.pale, `MARGINAL (${fmt(count(src, 'marginal'))})`], [C.dead, `COLLAPSED (${fmt(count(src, 'collapsed'))})`]];
+  $('legend').innerHTML = lg.map(([v, t]) => `<span><i style="background:${v}"></i>${t}</span>`).join('');
+  if (S.afterRes) $('leadMx').textContent = `1만 개 중 ${fmt(count(src, 'survived'))}개가 36개월을 버텼어요 — ${S.mode === 'before' ? '기존 설계' : '제안 설계'}`;
+}
+for (const b of document.querySelectorAll('[data-m]')) b.addEventListener('click', () => { S.mode = b.dataset.m; for (const x of document.querySelectorAll('[data-m]')) x.setAttribute('aria-pressed', x === b); drawMatrix(); });
+for (const b of document.querySelectorAll('[data-f]')) b.addEventListener('click', () => { S.filter = b.dataset.f; for (const x of document.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); drawMatrix(); });
+$('cmx').addEventListener('click', e => { const r = $('cmx').getBoundingClientRect(); selectRun(rcToIdx(Math.min(99, Math.floor((e.clientY - r.top) / r.height * 100)), Math.min(99, Math.floor((e.clientX - r.left) / r.width * 100)))); });
+$('cmx').addEventListener('keydown', e => {
+  let { r, col } = idxToRC(S.sel == null ? 0 : S.sel);
+  if (e.key === 'ArrowRight') col = Math.min(99, col + 1); else if (e.key === 'ArrowLeft') col = Math.max(0, col - 1);
+  else if (e.key === 'ArrowDown') r = Math.min(99, r + 1); else if (e.key === 'ArrowUp') r = Math.max(0, r - 1); else return;
+  e.preventDefault(); selectRun(rcToIdx(r, col));
+});
+$('runGo').onclick = () => { const v = +$('runNo').value; if (v >= 1 && v <= 10000) selectRun(v - 1); };
+$('bResweep').onclick = () => run();
+let tourT = null;
+$('tour').onclick = () => {
+  if (tourT) { clearInterval(tourT); tourT = null; $('tour').textContent = '▶ Tour 10K'; return; }
+  $('tour').textContent = '■ Stop';
+  tourT = setInterval(() => { if (!S.afterRes || $('tmx').hidden) return; let k, n = 0; do { k = Math.floor(Math.random() * 10000); } while (!passes(k) && n++ < 400); selectRun(k); }, 1800);
+};
+function selectRun(k) {
+  if (!S.before) return;
+  S.sel = k; drawMatrix();
+  const { c, i, r: row, col } = idxToRC(k), env = S.env, d0 = S.designs[i], d1 = S.after ? S.after[i] : null;
+  const rb = E.simulate(d0, E.FX[c], env, 1000 + c, true), ra = d1 ? E.simulate(d1, E.FX[c], env, 1000 + c, true) : null;
+  const rescued = ra && rb.status !== 'survived' && ra.status === 'survived';
+  const show = ra || rb, sd = d1 || d0;
+  const peakLam = env.D * E.profile(1)[4] / 60, cap = sd.bar / (env.s2 * sd.machine * sd.spatial);
+  let acc = -env.inv; const cum = show.profits.map(p => (acc += p + env.loan));
+  const bep = cum.findIndex(v => v >= 0);
+  const tag = show.status === 'survived' ? (rescued ? 'SURVIVED · RESCUED' : 'SURVIVED') : show.status === 'marginal' ? 'MARGINAL' : 'COLLAPSED';
+  $('runBox').innerHTML = `
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px"><h3>STORE RUN #${String(k + 1).padStart(5, '0')} / 10,000</h3><span class="rtag ${show.status === 'collapsed' ? 'dead' : ''}">${tag}</span></div>
+   <div class="mono" style="font-size:11px;color:var(--mute)">Design Family #${String(d0.family).padStart(3, '0')} · Variant #${String(d0.variant).padStart(2, '0')} · R${row + 1}:C${col + 1}</div>
+   <div class="kv">
+    <div><small>STRESS REGIME</small><b>SCN-${String(c + 1).padStart(2, '0')} · ${esc(E.CRISES[c].short)}</b></div>
+    <div><small>PEAK INFLOW / CAP</small><b>${peakLam.toFixed(2)} / ${cap.toFixed(2)} pax/m</b></div>
+    <div><small>PEAK WAIT (BEFORE → AFTER)</small><b>${secs(rb.peakW)}s${ra ? ' → ' + secs(ra.peakW) + 's' : ''}</b></div>
+    <div><small>AISLE / MONTHLY NET</small><b>${sd.free.toFixed(1)}㎡ · ${won(show.profits.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, show.profits.length))}</b></div>
+   </div>
+   <div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-bottom:4px"><span>36M CUMULATIVE ROI</span><span style="color:var(--org)">${bep >= 0 ? 'BEP Mo ' + (bep + 1) : 'BEP > ' + cum.length + 'M'} · ${won(cum[cum.length - 1])}</span></div>
+   <canvas id="cash" aria-label="누적 투자수익 곡선"></canvas>
+   <div class="diag">Diagnosis: ${rb.cause ? esc(rb.cause) : '병목 없음'}${rescued ? ' → 제안 설계로 구조 (' + esc(d1.moves.join(', ')) + ')' : ra && ra.status !== 'survived' ? ' → 설계로 못 막는 위기, 계약 재검토 신호' : ''}${show.status === 'collapsed' ? ' · ' + show.month + '개월 차 파산' : ''}</div>
+   <p style="font-size:13px;margin:8px 0 0;color:var(--mute)">${esc(E.describe(sd))}</p>`;
+  drawCash($('cash'), cum, bep);
+}
+function drawCash(cv, a, bep) {
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const mn = Math.min(...a, 0), mx = Math.max(...a, 0), X = m => 8 + (w - 16) * m / 35, Y = v => 10 + (h - 26) * (1 - (v - mn) / (mx - mn || 1));
+  g.strokeStyle = C.line; g.beginPath(); g.moveTo(8, Y(0)); g.lineTo(w - 8, Y(0)); g.stroke();
+  g.fillStyle = C.mute; g.font = '10px "JetBrains Mono", monospace'; g.fillText('M01 (' + won(a[0]) + ')', 8, h - 4); g.fillText('M' + a.length, w - 30, h - 4);
+  g.strokeStyle = C.org; g.lineWidth = 2; g.beginPath(); a.forEach((v, m) => m ? g.lineTo(X(m), Y(v)) : g.moveTo(X(m), Y(v))); g.stroke();
+  if (bep >= 0) { g.fillStyle = C.org; g.beginPath(); g.arc(X(bep), Y(a[bep]), 3.5, 0, 7); g.fill(); }
+}
+
+/* ---------- 3D ---------- */
+const T = { which: 'after', play: true, peak: 0, items: [], agents: [], sel: null, swarm: false, revolve: false };
+const W3 = 7.6, D3 = 4.6, ENT = { x: W3 / 2 - 1.3, z: D3 / 2 };
+const SCN = [
+  { name: 'Standard Peak', ko: '평시 점심 피크', dem: 1, peak: 1, svc: 1 },
+  { name: 'Office Rush', ko: '오피스 입주 피크', dem: 1.12, peak: 1.6, svc: 1 },
+  { name: 'SNS Viral', ko: 'SNS 바이럴', dem: 1.55, peak: 1.4, svc: 1 },
+  { name: 'Rain Burst', ko: '폭우 몰림', dem: 0.85, peak: 1.6, svc: 1 },
+  { name: 'Staff Drop', ko: '핵심 직원 이탈', dem: 1, peak: 1, svc: 1.35 },
+  { name: 'Weekend Lull', ko: '주말 한산', dem: 0.75, peak: 1, svc: 1 }
+];
+$('scnSel').innerHTML = SCN.map((s, i) => `<option value="${i}">${i + 1} · ${s.name} — ${s.ko}</option>`).join('');
+let FIXN = 0;
+function layout(d) {
+  const it = [], add = o => { o.id = 'f' + (FIXN++); it.push(o); return o; };
+  add({ k: 'pos', label: 'Order & POS Bar', x: -0.4, z: -D3 / 2 + 0.4, w: 1.8, d: 0.7, h: 1.0, fixed: true });
+  add({ k: 'pick', label: 'Espresso Pickup Bar', x: W3 / 2 - 0.35, z: -D3 / 2 + 0.1 + d.pickW / 2, w: 0.6, d: d.pickW, h: 1.0, fixed: true });
+  add({ k: 'back', label: 'Specialty Roastery', x: -2.6, z: -D3 / 2 + 0.3, w: 1.6, d: 0.5, h: 1.4, fixed: true });
+  if (d.md) add({ k: 'md', label: 'Bean & MD Display', x: 0.9, z: 1.85, w: 1.3, d: 0.45, h: 1.0 });
+  if (d.bench) add({ k: 'bench', label: 'Window Waiting Bench', x: -W3 / 2 + 0.3, z: 0, w: 0.45, d: d.bench * 0.55, h: 0.45, seats: d.bench });
+  if (d.comm) add({ k: 'comm', label: 'Communal Bar', x: -W3 / 2 + 0.6 + d.comm * 0.3, z: D3 / 2 - 0.3, w: d.comm * 0.6, d: 0.45, h: 1.0, seats: d.comm });
+  // 동선(입구→주문→픽업→입구)을 피해서 테이블 배치, 자리가 없으면 동선 위에라도 놓음(=좌석 과다)
+  const P = pathPts(it), segs = [[P.E, P.Q], [P.Q, P.K], [P.K, P.E]];
+  const pathD = r => { let m = 9; for (const [a, b] of segs) for (let t = 0; t <= 1; t += 0.04) m = Math.min(m, rectDist({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, r)); return m; };
+  const ext = o => (o.k === 'two' || o.k === 'four') ? { w: o.w + 0.1, d: o.d + 0.7 } : { w: o.w, d: o.d };
+  const free = r => it.every(o => { const e = ext(o); return Math.abs(o.x - r.x) * 2 >= e.w + r.w + 0.15 || Math.abs(o.z - r.z) * 2 >= e.d + r.d + 0.15; });
+  const place = (w, dd) => {
+    let fb = null;
+    for (let z = -1.0 + dd / 2; z <= D3 / 2 - 0.7; z += 0.1) for (let x = -W3 / 2 + 0.9 + w / 2; x <= W3 / 2 - 1.2; x += 0.1) {
+      const r = { x, z, w: w + 0.1, d: dd + 0.7 }; if (!free(r)) continue;
+      if (pathD(r) >= 0.35) return { x, z }; if (!fb) fb = { x, z };
+    }
+    return fb || { x: 0, z: 0.4 };
+  };
+  let n4 = 0, n2 = 0;
+  for (let n = 0; n < d.four; n++) { const p = place(1.2, 0.8); add({ k: 'four', label: '4-Top Table ' + String.fromCharCode(65 + n4++), x: p.x, z: p.z, w: 1.2, d: 0.8, h: 0.72, seats: 4 }); }
+  for (let n = 0; n < d.two; n++) { const p = place(0.7, 0.7); add({ k: 'two', label: '2-Top Table ' + String.fromCharCode(65 + n2++), x: p.x, z: p.z, w: 0.7, d: 0.7, h: 0.72, seats: 2 }); }
+  return it;
+}
+function designFromItems(base, items) {
+  const d = E.clone(base);
+  d.two = items.filter(i => i.k === 'two').length; d.four = items.filter(i => i.k === 'four').length;
+  d.comm = items.filter(i => i.k === 'comm').reduce((a, i) => a + i.seats, 0); d.bench = items.filter(i => i.k === 'bench').reduce((a, i) => a + i.seats, 0);
+  d.md = items.some(i => i.k === 'md') ? 1 : 0; return d;
+}
+function pathPts(items) {
+  const pos = items.find(i => i.k === 'pos'), pk = items.find(i => i.k === 'pick');
+  return { E: { x: ENT.x, z: ENT.z - 0.2 }, Q: { x: pos.x, z: pos.z + pos.d / 2 + 0.35 }, K: { x: pk.x - pk.w / 2 - 0.35, z: pk.z } };
+}
+function rectDist(p, r) { const dx = Math.max(Math.abs(p.x - r.x) - r.w / 2, 0), dz = Math.max(Math.abs(p.z - r.z) - r.d / 2, 0); return Math.hypot(dx, dz); }
+function geo(items) {
+  const { E: e, Q, K } = pathPts(items), segs = [[e, Q], [Q, K], [K, e]], obs = items.filter(i => i.k !== 'pos' && i.k !== 'pick');
+  let len = 0, clear = 9, blocked = 0, n = 0; const seg = [];
+  for (const [a, b] of segs) {
+    const L = Math.hypot(b.x - a.x, b.z - a.z); let bl = 0; len += L;
+    for (let t = 0.06; t < L - 0.3; t += 0.1) {
+      const p = { x: a.x + (b.x - a.x) * t / L, z: a.z + (b.z - a.z) * t / L }; n++;
+      let m = 9; for (const o of obs) m = Math.min(m, rectDist(p, o));
+      clear = Math.min(clear, m); if (m < 0.3) { blocked++; bl++; }
+    }
+    seg.push(L + bl * 0.16);
+  }
+  return { walk: len + blocked * 0.16, seg, clear: Math.max(0, clear), blocked, spatial: Math.min(1.9, 1 + Math.max(0, 0.7 - clear) * 0.6 + blocked / Math.max(1, n) * 1.2) };
+}
+function peakMetrics(base, items) {
+  const env = S.env, g = geo(items), dd = designFromItems(base, items);
+  dd.spatialOverride = g.spatial; dd.walkOverride = g.walk; E.finish(dd, env);
+  const P = SCN[T.peak], lam = env.D * P.dem * E.profile(P.peak)[4] / 60;
+  const r = E.hourEval(dd, lam, env, P.svc, dd.bar);
+  return { g, d: dd, W: r.W, servedH: r.served * 60, lam, lost: Math.max(0, (r.lostWait + r.lostSeat) * 60), crowd: r.crowd, u1: r.u1, u2: r.u2, seats: dd.seats };
+}
+let R = null;
+function mat(c, o) { const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c) }); if (o != null) { m.transparent = true; m.opacity = o; m.depthWrite = false; } return m; }
+function chip(text, style) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = '500 30px "JetBrains Mono", Inter, monospace';
+  g.font = f; const tw = g.measureText(text).width, w = Math.ceil(tw + 40), h = 56; cv.width = w; cv.height = h;
+  g.font = f; const st = { dark: ['#1d1d1b', '#ffffff', C.org], light: ['#ffffff', '#1d1d1b', '#d4d4cd'], org: ['#fff3ea', C.org, C.org], plain: [null, '#1d1d1b', null] }[style || 'light'];
+  if (st[0]) { g.fillStyle = st[0]; g.beginPath(); if (g.roundRect) g.roundRect(2, 2, w - 4, h - 4, 10); else g.rect(2, 2, w - 4, h - 4); g.fill(); g.lineWidth = 3; g.strokeStyle = st[2]; g.stroke(); }
+  g.fillStyle = st[1]; g.textBaseline = 'middle'; g.fillText(text, 20, h / 2 + 1);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
+  sp.scale.set(w / h * 0.28, 0.28, 1); sp.renderOrder = 10; return sp;
+}
+function build3d() {
+  if (!S.duel) return;
+  if (!window.THREE) { $('infoT').textContent = '3D 라이브러리를 불러오지 못했어요'; return; }
+  const cv = $('c3d');
+  if (!R) {
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-6, 6, 4, -4, 0.1, 100);
+    cam.position.set(7, 7.5, 8);
+    const ctr = new THREE.OrbitControls(cam, cv); ctr.enableDamping = true; ctr.target.set(0, 0, 0.2); ctr.maxPolarAngle = Math.PI * 0.49; ctr.minZoom = 0.6; ctr.maxZoom = 3;
+    scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(4, 9, 5); scene.add(dl);
+    R = { renderer, scene, cam, ctr, group: new THREE.Group(), agentsG: new THREE.Group(), swarmG: new THREE.Group(), ray: new THREE.Raycaster(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0) };
+    scene.add(R.group, R.agentsG, R.swarmG);
+    bindPointer(cv); new ResizeObserver(resize3d).observe(cv);
+    let last = performance.now();
+    const loop = now => {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if ($('t3d').hidden || document.hidden) return;
+      if (T.play) stepSim(dt);
+      if (T.revolve) { const p = R.cam.position, t = R.ctr.target, a = dt * 0.25, x = p.x - t.x, z = p.z - t.z; p.x = t.x + x * Math.cos(a) - z * Math.sin(a); p.z = t.z + x * Math.sin(a) + z * Math.cos(a); }
+      if (T.swarm) R.swarmG.rotation.y += dt * 0.12;
+      R.ctr.update(); R.renderer.render(R.scene, R.cam);
+    };
+    requestAnimationFrame(loop);
+  }
+  T.base = T.which === 'before' ? S.designs[0] : S.duel.design;
+  T.items = layout(T.base); T.sel = T.items.find(i => !i.fixed) || null;
+  T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0]));
+  const after = T.which === 'after';
+  $('fpTag').textContent = (after ? 'AFTER' : 'BEFORE') + ' · Drag Fixtures or Orbit 360°';
+  $('fpTitle').textContent = after ? 'Proposed Floorplan (Design A · Express Bar)' : 'Baseline Floorplan (현재 안 · Seat-Heavy)';
+  $('bP').setAttribute('aria-pressed', after); $('bB').setAttribute('aria-pressed', !after);
+  drawScene(); resetSim(); fixChips(); updateHud(); resize3d(); buildSwarm();
+}
+function resize3d() {
+  if (!R) return; const cv = $('c3d'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  R.renderer.setSize(w, h, false); const a = w / h, f = a < 1.2 ? 9.5 / a : 7.2;
+  R.cam.left = -f * a / 2; R.cam.right = f * a / 2; R.cam.top = f / 2; R.cam.bottom = -f / 2; R.cam.updateProjectionMatrix();
+}
+function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(c || '#a3a39c') })); m.add(e); return e; }
+function drawScene() {
+  const G = R.group; while (G.children.length) G.remove(G.children[0]);
+  const box = (w, h, d, x, y, z, c, ec, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(x, y, z); G.add(m); if (ec) edgeOf(m, ec); return m; };
+  box(W3 + 0.7, 0.14, D3 + 0.7, 0, -0.07, 0, '#fbfbfa', '#c9c9c2');
+  for (let x = -W3 / 2; x <= W3 / 2 + 0.01; x += 0.5) box(0.01, 0.002, D3, x, 0.002, 0, '#e4e4df');
+  for (let z = -D3 / 2; z <= D3 / 2 + 0.01; z += 0.5) box(W3, 0.002, 0.01, 0, 0.002, z, '#e4e4df');
+  box(W3 + 0.1, 1.5, 0.08, 0, 0.75, -D3 / 2 - 0.04, '#f4f4f1', '#c4c4bd');
+  box(0.08, 0.35, D3, -W3 / 2 - 0.04, 0.175, 0, '#f4f4f1', '#c4c4bd');
+  box(0.08, 1.5, D3, W3 / 2 + 0.04, 0.75, 0, '#f4f4f1', '#c4c4bd');
+  box(3.8, 0.2, 0.08, -W3 / 2 + 1.9, 0.1, D3 / 2 + 0.04, '#f4f4f1', '#c4c4bd');
+  for (let i = 0; i < 4; i++) box(0.03, 0.85, 1.0, -W3 / 2 - 0.04, 0.8, -1.65 + i * 1.1, '#cfdce8', '#7f95ab', 0.6);
+  const plant = (x, z) => { box(0.32, 0.3, 0.32, x, 0.15, z, '#ffffff', '#b8b8b1'); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), mat(C.green)); s.position.set(x, 0.5, z); G.add(s); };
+  plant(-W3 / 2 + 0.3, -D3 / 2 + 0.3); plant(W3 / 2 - 0.3, D3 / 2 - 0.3); plant(-W3 / 2 + 0.3, D3 / 2 - 0.3);
+  box(1.1, 0.02, 0.6, ENT.x, 0.012, ENT.z - 0.15, '#fde3d1', C.org);
+  const el = chip('ENTRANCE (IN)', 'plain'); el.position.set(ENT.x - 1.3, 0.2, ENT.z + 0.15); G.add(el);
+  T.meshes = []; T.allMeshes = [];
+  for (const it of T.items) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h, it.d), mat(it.k === 'back' ? '#efefeb' : '#ffffff')); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
+    it.edge = edgeOf(m, it === T.sel || it.k === 'md' ? C.org : '#9f9f98');
+    T.allMeshes.push(m); if (!it.fixed) T.meshes.push(m);
+    if (it.k === 'pos') {
+      T.leds = [];
+      for (let i = 0; i < 16; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.14, 0.02), mat('#f6d6c0')); l.position.set(-0.76 + i * 0.1, 0.15, it.d / 2 + 0.012); m.add(l); T.leds.push(l); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.05, it.d), mat(C.dead)); top.position.y = it.h / 2 + 0.025; m.add(top);
+    }
+    if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.05, it.d), mat(C.dead)); top.position.y = it.h / 2 + 0.025; m.add(top); }
+    if (it.k === 'md') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.d), mat(C.org)); top.position.y = it.h / 2 + 0.03; m.add(top); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), mat(i % 2 ? '#2f6e3f' : '#c9883a')); p.position.set(-0.5 + i * 0.25, it.h / 2 + 0.15, 0); m.add(p); } }
+    if (it.k === 'two' || it.k === 'four') {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.04, it.d), mat(C.dead)); top.position.y = it.h / 2; m.add(top);
+      const alongX = it.w >= it.d;
+      for (let s = 0; s < it.seats; s++) {
+        const side = s % 2 ? 1 : -1, off = it.seats === 4 ? (s < 2 ? -0.3 : 0.3) : 0;
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), mat('#f4f4f1')); ch.userData.chair = true;
+        ch.position.set(alongX ? off : side * (it.w / 2 + 0.2), 0.21 - it.h / 2, alongX ? side * (it.d / 2 + 0.2) : off); m.add(ch); edgeOf(ch, '#b9b9b2');
+      }
+    }
+    if (it.k === 'bench') { const c = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.08, it.d), mat(C.org)); c.position.y = it.h / 2 + 0.04; m.add(c); }
+    const lab = chip(it.label, it.k === 'md' ? 'dark' : 'light'); lab.position.set(0, it.h / 2 + 0.36, 0); m.add(lab); it.lab = lab;
+  }
+  const pos = T.items.find(i => i.k === 'pos');
+  for (let b = 0; b < T.base.bar; b++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 18), mat(C.org)); c.position.set(pos.x - 0.55 + b * 0.55, 0.3, -D3 / 2 + 0.05); G.add(c); }
+  T.pickLab = chip('PICKUP QUEUE: 0', 'org'); G.add(T.pickLab);
+  T.path = new THREE.Group(); G.add(T.path); updatePath();
+}
+function updatePath() {
+  const G = T.path; while (G.children.length) G.remove(G.children[0]);
+  const { E: e, Q, K } = pathPts(T.items), pk = T.items.find(i => i.k === 'pick');
+  [[e, Q], [Q, K], [K, e]].forEach(([a, b], i) => {
+    const L = Math.hypot(b.x - a.x, b.z - a.z), ang = -Math.atan2(b.z - a.z, b.x - a.x);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.006, 0.34), mat(C.org, i === 2 ? 0.14 : 0.26)); m.position.set((a.x + b.x) / 2, 0.009 + i * 0.001, (a.z + b.z) / 2); m.rotation.y = ang; G.add(m);
+    for (let t = 0.15; t < L; t += 0.32) { const dsh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.04), mat(C.org)); dsh.position.set(a.x + (b.x - a.x) * t / L, 0.015, a.z + (b.z - a.z) * t / L); dsh.rotation.y = ang; G.add(dsh); }
+  });
+  T.pickLab.position.set(K.x - 1.0, 1.25, pk.z + 0.5);
+}
+function seatSpots() {
+  const out = [], p = new THREE.Vector3();
+  for (const it of T.items) {
+    if (it.k === 'two' || it.k === 'four') { it.mesh.updateMatrixWorld(); it.mesh.children.filter(c => c.userData.chair).forEach(c => { c.getWorldPosition(p); out.push({ x: p.x, z: p.z, it }); }); }
+    if (it.k === 'bench') for (let s = 0; s < it.seats; s++) out.push(it.w < it.d ? { x: it.x + 0.4, z: it.z - it.d / 2 + 0.28 + s * 0.55, it } : { x: it.x - it.w / 2 + 0.28 + s * 0.55, z: it.z - 0.4, it });
+    if (it.k === 'comm') for (let s = 0; s < it.seats; s++) out.push(it.w > it.d ? { x: it.x - it.w / 2 + 0.3 + s * 0.6, z: it.z - 0.4, it } : { x: it.x + 0.4, z: it.z - it.d / 2 + 0.3 + s * 0.6, it });
+  }
+  return out;
+}
+function short(it) { return it.k === 'md' ? 'Main Display' : it.label.replace('2-Top ', '').replace('4-Top Table', '4P Table').replace('Window Waiting ', '').replace('Communal Bar', 'Communal'); }
+function fixChips() {
+  const mov = T.items.filter(i => !i.fixed), sel = T.sel && mov.indexOf(T.sel) >= 6 ? [T.sel] : [];
+  const shown = mov.slice(0, 6).concat(sel);
+  $('fixChips').innerHTML = shown.map(i => `<button data-id="${i.id}" aria-pressed="${i === T.sel}">${esc(short(i))}</button>`).join('') || '<button disabled>가구 없음</button>';
+}
+$('fixChips').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) selectFix(T.items.find(i => i.id === b.dataset.id)); });
+function selectFix(it) {
+  T.sel = it; for (const i of T.items) if (i.edge) i.edge.material.color.set(i === it || i.k === 'md' ? C.org : '#9f9f98');
+  fixChips(); $('infoT').textContent = it ? 'SELECTED · ' + it.label.toUpperCase() : 'STORE FLOORPLAN INTERNALS';
+}
+function layoutChanged() { drawScene(); T.seats = seatSpots(); fixChips(); updateHud(); }
+$('tRot').onclick = () => { const it = T.sel; if (!it) return; [it.w, it.d] = [it.d, it.w]; layoutChanged(); };
+$('tAdd').onclick = () => {
+  if (!T.items.length) return; const n = T.items.filter(i => i.k === 'two').length;
+  const it = { id: 'f' + (FIXN++), k: 'two', label: '2-Top Table ' + String.fromCharCode(65 + n), x: 0.3, z: 0.5, w: 0.7, d: 0.7, h: 0.72, seats: 2 };
+  T.items.push(it); T.sel = it; layoutChanged();
+};
+$('tClr').onclick = () => { if (!T.sel) return; T.items = T.items.filter(i => i !== T.sel); T.sel = T.items.find(i => !i.fixed) || null; layoutChanged(); resetSim(); };
+$('tRst').onclick = () => build3d();
+function bindPointer(cv) {
+  let drag = null; const v = new THREE.Vector2(), hit = new THREE.Vector3();
+  const ndc = e => { const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); R.ray.setFromCamera(v, R.cam); };
+  cv.parentElement.addEventListener('pointerdown', e => {
+    if (e.target !== cv) return; ndc(e);
+    const h = R.ray.intersectObjects(T.meshes, false)[0]; if (!h) return;
+    drag = h.object.userData.it; selectFix(drag); R.ctr.enabled = false; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; $('tip').style.display = 'none';
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    ndc(e);
+    if (!drag) {
+      const h = R.ray.intersectObjects(T.allMeshes || [], false)[0], tip = $('tip');
+      if (h && e.pointerType !== 'touch') { const r = cv.getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = Math.max(4, Math.min(r.width - 290, e.clientX - r.left + 14)) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; tip.innerHTML = telemetry(h.object.userData.it); cv.style.cursor = h.object.userData.it.fixed ? 'help' : 'grab'; }
+      else { tip.style.display = 'none'; cv.style.cursor = 'grab'; }
+      return;
+    }
+    if (!R.ray.ray.intersectPlane(R.plane, hit)) return;
+    drag.x = Math.max(-W3 / 2 + drag.w / 2, Math.min(W3 / 2 - drag.w / 2 - 0.7, hit.x));
+    drag.z = Math.max(-D3 / 2 + drag.d / 2 + 0.9, Math.min(D3 / 2 - drag.d / 2, hit.z));
+    drag.mesh.position.x = drag.x; drag.mesh.position.z = drag.z; updatePath(); updateHud(true);
+  });
+  const up = () => { if (!drag) return; drag = null; R.ctr.enabled = true; cv.style.cursor = 'grab'; T.seats = seatSpots(); updateHud(); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+}
+function telemetry(it) {
+  const m = T.metric, env = S.env; if (!m) return esc(it.label);
+  const L = T.live || {};
+  if (it.k === 'pos') return `<b>${esc(it.label)}</b><br>LED queue buffer ${Math.min(16, L.posq || 0)}/16<br>POS ${m.d.pos}대 · 가동률 ${Math.round(m.u1 * 100)}%<br>주문 처리 ${Math.round(env.s1 * m.g.spatial * 60)}s/명`;
+  if (it.k === 'pick') return `<b>${esc(it.label)}</b><br>폭 ${it.d.toFixed(1)}m · 수용 ${Math.floor(Math.max(it.d, it.w) / 0.55)}명 · 대기 ${L.pick || 0}명<br>바리스타 ${m.d.bar}명 · 가동률 ${Math.round(m.u2 * 100)}%<br>병목: ${m.u2 > 0.9 ? '제조 포화' : m.crowd > 0.3 ? '픽업 혼잡' : '여유'}`;
+  if (it.k === 'back') return `<b>${esc(it.label)}</b><br>로스터리·창고 (고정)`;
+  if (it.k === 'md') return `<b>${esc(it.label)}</b><br>굿즈·원두 매출 월 +25만<br>입구 동선과 거리 ${rectDist(pathPts(T.items).E, it).toFixed(2)}m`;
+  if (it.seats) {
+    const used = (T.seats || []).filter(s => s.it === it && s.used).length, P = pathPts(T.items);
+    let md = 9; [[P.E, P.Q], [P.Q, P.K], [P.K, P.E]].forEach(([a, b]) => { for (let t = 0; t <= 1; t += 0.05) md = Math.min(md, rectDist({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, it)); });
+    return `<b>${esc(it.label)}</b><br>착석 ${used}/${it.seats}<br>동선과 최소 거리 ${md.toFixed(2)}m${md < 0.3 ? ' — 동선 막음' : ''}`;
+  }
+  return `<b>${esc(it.label)}</b>`;
+}
+function updateHud(quick) {
+  if (!S.env || !T.base || !T.items.length) return;
+  const m = peakMetrics(T.base, T.items), b = T.beforeM, aft = T.which === 'after'; T.metric = m;
+  $('sbL').textContent = `SCN-0${T.peak + 1} · ${SCN[T.peak].name} (${m.lam.toFixed(1)}/min)`;
+  const jam = m.g.clear < 0.3 || m.crowd > 0.6 || m.W > 6;
+  $('flow').textContent = jam ? 'Flow Jam' : 'Flow Clear'; $('flow').className = 'badge' + (jam ? ' jam' : '');
+  $('m1').innerHTML = secs(m.W) + '<i>s</i>'; $('m1d').textContent = aft && b ? (m.W <= b.W ? '▼' : '▲') + Math.abs(secs(b.W) - secs(m.W)) + 's' : '';
+  $('m2').innerHTML = fmt(m.servedH / 6) + '<i>pax</i>'; $('m2d').textContent = aft && b ? (m.servedH >= b.servedH ? '+' : '−') + fmt(Math.abs(m.servedH - b.servedH) / 6) + ' pax' : '';
+  $('m2s').textContent = `Inflow ${fmt(m.lam * 10)} · 이탈 ${fmt(m.lost / 6)} pax / 10m`;
+  $('m3').innerHTML = m.g.walk.toFixed(1) + '<i>m</i>'; $('m3d').textContent = aft && b ? (m.g.walk <= b.g.walk ? '−' : '+') + Math.abs(m.g.walk - b.g.walk).toFixed(1) + 'm' : '';
+  $('m3s').textContent = `최소 통로 ${m.g.clear.toFixed(2)}m · 동선 막힘 ${m.g.blocked}칸`;
+  const tot = m.g.seg.reduce((a, c) => a + c, 0);
+  $('g3').innerHTML = m.g.seg.map((s, i) => `<i style="width:${s / tot * 100}%;opacity:${[1, 0.78, 0.5][i]}"></i>`).join('');
+  $('m3a').textContent = `POS ${m.g.seg[0].toFixed(1)}m · PICK ${m.g.seg[1].toFixed(1)}m · OUT ${m.g.seg[2].toFixed(1)}m`;
+  $('keysR').textContent = `[${T.which.toUpperCase()}] Wait ${secs(m.W)}s · 10m Served ${fmt(m.servedH / 6)} · Walk ${m.g.walk.toFixed(1)}`;
+  if (!quick) {
+    const dW = b ? secs(b.W) - secs(m.W) : 0;
+    $('lead3d').textContent = aft && dW > 3 ? `좌석을 덜어내고 픽업 바를 넓히자, 피크 대기가 ${secs(b.W)}초에서 ${secs(m.W)}초로 줄어요` : '좌석을 무리하게 늘리면, 픽업 동선이 엉켜 손님이 떠나요';
+  }
+}
+/* 실시간 이산사건 시뮬레이션 */
+function resetSim() {
+  if (!R) return; while (R.agentsG.children.length) R.agentsG.remove(R.agentsG.children[0]);
+  Object.assign(T, { agents: [], t: 0, nextArr: 0, posBusy: [], barBusy: [], orders: [], doneLog: [], qLog: [], cumLog: [], inflow: 0, done: 0, waits: [], live: null, lastSample: 0 });
+  T.seats = seatSpots(); T.headG = T.headG || new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10);
+  T.mats = T.mats || { walk: mat('#3a3a37'), wait: mat(C.org), jam: mat('#c43a1f'), out: mat('#c8c8c1'), off: mat('#f6d6c0') };
+  ['g1', 'g2'].forEach(id => $(id).innerHTML = '');
+}
+const expo = m => -Math.log(1 - Math.random()) * m;
+function stepSim(dt) {
+  if (!T.metric) return;
+  const env = S.env, m = T.metric, d = m.d, sp = m.g.spatial, P = SCN[T.peak];
+  T.t += dt * 30;
+  const pk = T.items.find(i => i.k === 'pick'), PP = pathPts(T.items);
+  if (T.t >= T.nextArr) {
+    T.nextArr = T.t + expo(60 / m.lam); T.inflow++;
+    const qn = T.agents.filter(a => a.st === 'queue' || a.st === 'toQueue').length;
+    const expW = qn / d.pos * env.s1 * sp + T.orders.length / d.bar * env.s2 * d.machine * sp * P.svc;
+    const a = { mesh: new THREE.Mesh(T.headG, T.mats.walk), x: ENT.x, z: ENT.z + 0.5, path: [], st: 'toQueue', t0: T.t };
+    a.mesh.position.set(a.x, 0.13, a.z); R.agentsG.add(a.mesh); T.agents.push(a);
+    if (expW > env.patience) { a.st = 'balk'; a.mesh.material = T.mats.out; a.path = [{ x: ENT.x - 0.4, z: ENT.z - 0.6 }, { x: ENT.x, z: ENT.z + 0.7 }]; }
+  }
+  const queue = T.agents.filter(a => a.st === 'toQueue' || a.st === 'queue');
+  queue.forEach((a, i) => { a.path = [{ x: PP.Q.x + (i > 6 ? 0.45 : 0), z: Math.min(PP.Q.z + (i % 7) * 0.42, D3 / 2 - 0.2) }]; });
+  T.posBusy = T.posBusy.filter(b => { if (T.t >= b.end) { b.a.st = 'toPick'; T.orders.push(b.a); return false; } return true; });
+  while (T.posBusy.length < d.pos) { const h = queue.find(a => a.st === 'queue' && !a.serving); if (!h) break; h.serving = true; T.posBusy.push({ a: h, end: T.t + expo(env.s1 * sp * 60) }); }
+  const pickers = T.agents.filter(a => a.st === 'toPick' || a.st === 'pickWait'), plen = Math.max(pk.d, pk.w), cap = Math.max(1, Math.floor(plen / 0.55));
+  T.barBusy = T.barBusy.filter(b => {
+    if (T.t < b.end) return true;
+    const a = b.a; T.doneLog.push(T.t); T.done++; T.waits.push(T.t - a.t0); if (T.waits.length > 60) T.waits.shift();
+    const free = Math.random() < env.dine ? T.seats.find(s => !s.used) : null;
+    if (free) { free.used = a; a.seat = free; a.st = 'toSeat'; a.path = [{ x: free.x, z: free.z }]; a.leaveAt = T.t + expo(env.dwell * 60); }
+    else { a.st = 'exit'; a.path = [{ x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
+    a.mesh.material = T.mats.walk; return false;
+  });
+  pickers.forEach((a, i) => {
+    const jam = i >= cap;
+    a.path = [{ x: jam ? PP.K.x - 0.5 - Math.floor((i - cap) / 3) * 0.4 : PP.K.x, z: jam ? pk.z - plen / 2 + 0.3 + ((i - cap) % 3) * 0.45 : pk.z - plen / 2 + 0.28 + i * 0.55 }];
+    a.mesh.material = jam ? T.mats.jam : T.mats.wait;
+  });
+  while (T.barBusy.length < d.bar && T.orders.length) { const a = T.orders.shift(); T.barBusy.push({ a, end: T.t + expo(env.s2 * d.machine * sp * P.svc * 60 * (1 + 0.12 * Math.max(0, pickers.length - cap))) }); }
+  const spd = 2.4 * dt;
+  for (const a of T.agents) {
+    if (a.st === 'seated' && T.t >= a.leaveAt) { a.seat.used = null; a.st = 'exit'; a.path = [{ x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
+    const tg = a.path[0]; if (!tg) continue;
+    const dx = tg.x - a.x, dz = tg.z - a.z, L = Math.hypot(dx, dz);
+    if (L <= spd) {
+      a.x = tg.x; a.z = tg.z;
+      if (a.st === 'toQueue') a.st = 'queue'; else if (a.st === 'toPick') a.st = 'pickWait'; else if (a.st === 'toSeat') { a.st = 'seated'; a.path = []; }
+      else if (a.st === 'exit' || a.st === 'balk') { a.path.shift(); if (!a.path.length) a.gone = true; }
+      if (a.st === 'queue' || a.st === 'pickWait') a.path = [];
+    } else { a.x += dx / L * spd; a.z += dz / L * spd; }
+    a.mesh.position.set(a.x, 0.13, a.z);
+  }
+  T.agents = T.agents.filter(a => { if (a.gone) { R.agentsG.remove(a.mesh); return false; } return true; });
+  T.doneLog = T.doneLog.filter(t => T.t - t < 600);
+  const posq = queue.length, pick = pickers.length, q = posq + pick;
+  if (T.t - T.lastSample >= 10) { T.lastSample = T.t; T.qLog.push(q); T.cumLog.push(T.done); if (T.qLog.length > 60) { T.qLog.shift(); T.cumLog.shift(); } drawSpark(); }
+  if (!T.live || T.live.q !== q || T.live.done !== T.doneLog.length || T.live.pick !== pick) {
+    const pickChanged = !T.live || T.live.pick !== pick;
+    T.live = { q, posq, pick, done: T.doneLog.length };
+    $('sbR').textContent = `STAFF ${d.bar} · DONE ${T.done} · QUEUE ${q}`;
+    if (T.leds) T.leds.forEach((l, i) => { l.material = i < posq ? T.mats.wait : T.mats.off; });
+    if (pickChanged) { const nl = chip(`PICKUP QUEUE: ${pick}`, pick > cap ? 'dark' : 'org'); T.pickLab.material.map.dispose(); T.pickLab.material.map = nl.material.map; T.pickLab.scale.copy(nl.scale); T.pickLab.material.needsUpdate = true; }
+    const sorted = T.waits.slice().sort((x, y) => x - y), p90 = sorted.length ? sorted[Math.floor(sorted.length * 0.9)] : 0;
+    $('m1s').textContent = `P90 ${Math.round(p90)}s · 실시간 시뮬`;
+    $('m1b').textContent = `Now: ${q} in queue`; $('m2b').textContent = `Now: ${T.doneLog.length} served`;
+    $('m2a').textContent = `Conv ${T.inflow ? Math.round(T.done / T.inflow * 100) : 0}% (${T.done}/${T.inflow})`;
+  }
+}
+function drawSpark() {
+  const sv = (id, arr, area) => {
+    const el = $(id), w = el.clientWidth || 300, h = 58, mx = Math.max(1, ...arr), n = Math.max(2, arr.length);
+    const X = i => (i / (n - 1) * (w - 4) + 2).toFixed(1), pts = arr.map((v, i) => `${X(i)},${(h - 4 - v / mx * (h - 12)).toFixed(1)}`).join(' ');
+    el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    el.innerHTML = `<line x1="0" y1="${h - 3}" x2="${w}" y2="${h - 3}" stroke="${C.line}"/>` + (area ? `<polygon fill="${C.org}" fill-opacity=".14" points="2,${h - 3} ${pts} ${X(arr.length - 1)},${h - 3}"/>` : '') + `<polyline fill="none" stroke="${C.org}" stroke-width="1.8" points="${pts}"/>`;
+  };
+  sv('g1', T.qLog, false); sv('g2', T.cumLog.map(v => v - (T.cumLog[0] || 0)), true);
+  $('m1a').textContent = `Peak Queue: ${Math.max(0, ...T.qLog)}`;
+}
+function buildSwarm() {
+  if (!R) return; const G = R.swarmG; while (G.children.length) G.remove(G.children[0]);
+  if (!T.swarm || !S.afterRes) return;
+  const pos = [], col = [], c3 = new THREE.Color();
+  for (let i = 0; i < 600; i++) {
+    const r = S.afterRes[(i * 16661) % 10000], th = Math.random() * Math.PI * 2, ph = 0.25 + Math.random() * 0.9, rad = 5.2 + Math.random() * 1.3;
+    pos.push(Math.cos(th) * Math.cos(ph) * rad, 0.4 + Math.sin(ph) * rad * 0.55, Math.sin(th) * Math.cos(ph) * rad * 0.8);
+    c3.set(r.status === 'survived' ? C.org : r.status === 'marginal' ? C.pale : '#555'); col.push(c3.r, c3.g, c3.b);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  G.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.1, vertexColors: true })));
+  const pk = T.items.find(i => i.k === 'pick'), src = new THREE.Vector3(pk.x, 1.1, pk.z);
+  for (let i = 0; i < 28; i++) {
+    const j = Math.floor(Math.random() * 600), tgt = new THREE.Vector3(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]);
+    const mid = src.clone().add(tgt).multiplyScalar(0.5); mid.y += 1.6;
+    G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(src, mid, tgt).getPoints(30)), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.35 })));
+  }
+}
+$('bB').onclick = () => { T.which = 'before'; build3d(); };
+$('bP').onclick = () => { T.which = 'after'; build3d(); };
+$('bPlay').onclick = () => { T.play = !T.play; $('bPlay').textContent = T.play ? '❚❚ 손님 흐름 멈춤' : '▶ 손님 흐름 재생'; };
+$('scnSel').onchange = () => { T.peak = +$('scnSel').value; T.beforeM && (T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0]))); resetSim(); updateHud(); };
+$('bSwarm').onclick = () => { T.swarm = !T.swarm; $('bSwarm').classList.toggle('on', T.swarm); showTab('t3d'); if (R) { const z = T.swarm ? 0.62 : 1; R.cam.zoom = z; R.cam.updateProjectionMatrix(); } buildSwarm(); };
+$('bRevolve').onclick = () => { T.revolve = !T.revolve; $('bRevolve').classList.toggle('on', T.revolve); showTab('t3d'); };
+$('bIso').onclick = () => { showTab('t3d'); if (!R) return; R.cam.position.set(7, 7.5, 8); R.cam.zoom = T.swarm ? 0.62 : 1; R.cam.updateProjectionMatrix(); R.ctr.target.set(0, 0, 0.2); };
+$('b2d').onclick = () => { showTab('t3d'); if (!R) return; R.cam.position.set(0, 12, 0.01); R.cam.zoom = 1.05; R.cam.updateProjectionMatrix(); R.ctr.target.set(0, 0, 0); };
+document.addEventListener('keydown', e => {
+  if ($('t3d').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+  if (e.key >= '1' && e.key <= '6') { $('scnSel').value = +e.key - 1; $('scnSel').onchange(); }
+  else if (e.key === 'p' || e.key === 'P') $('bP').click(); else if (e.key === 'b' || e.key === 'B') $('bB').click();
+  else if (e.key === 'r' || e.key === 'R') $('tRot').click();
+});
+
+/* ---------- District Link & ROI ---------- */
+async function runDistricts(my) {
+  const out = [], base = S.env, types = Object.keys(E.TYPES);
+  for (const dist of E.DISTRICTS) {
+    for (const ty of types) {
+      const t = E.TYPES[ty];
+      const env = E.makeEnv({ district: dist.id, type: ty, pyeong: base.pyeong, D: Math.round(dist.D * DMUL[ty]), rent: dist.rent, price: t.price, cogs: t.cogs, cash0: base.cash0, wage: base.wage, owner: base.owner, loan: base.loan, fixed: base.fixed });
+      env.inv = base.inv;
+      const ds = E.genDesigns(env, 100); let surv = 0, best = null, bestS = -1; const rois = [];
+      for (const d of ds) {
+        let s = 0, roi = 0, bep = -1, cum = null;
+        for (let c = 0; c < 20; c++) {
+          const r = E.simulate(d, E.FX[c], env, 1000 + c, c === 0);
+          if (r.status === 'survived') { s++; surv++; }
+          if (c === 0) { let acc = -env.inv; cum = r.profits.map(p => (acc += p + env.loan)); bep = cum.findIndex(v => v >= 0); roi = cum[cum.length - 1] / (env.inv + env.cash0); }
+        }
+        rois.push(roi);
+        const sc = s + Math.max(-1, Math.min(1, roi)) * 0.5;
+        if (sc > bestS) { bestS = sc; best = { d, s, roi, bep, cum }; }
+      }
+      rois.sort((a, b) => a - b);
+      out.push({ dist, ty, surv: surv / 2000, roi: rois[50], best });
+    }
+    prog(0.88 + 0.1 * (E.DISTRICTS.indexOf(dist) + 1) / E.DISTRICTS.length, `District Link & ROI — ${dist.name}`);
+    await tick(); if (my !== S.run) return;
+  }
+  S.dist = out; renderDist();
+}
+function renderDist() {
+  const D = S.dist; if (!D) { $('bestCard').innerHTML = '<small>AI BEST · 계산 중</small><h3>상권 비교를 돌리는 중이에요</h3>'; return; }
+  const types = Object.keys(E.TYPES), cur = $('iDist').value;
+  const head = `<tr><th>상권</th>${types.map(t => `<th>${E.TYPES[t].name}</th>`).join('')}</tr>`;
+  const body = E.DISTRICTS.map(dist => `<tr><td>${esc(dist.name)}${dist.id === cur ? ' <span style="color:var(--org)">●</span>' : ''}<br><span style="color:var(--mute);font-size:11px">일 ${dist.D}명 · 임대료 ${dist.rent}만</span></td>${types.map(t => {
+    const r = D.find(x => x.dist.id === dist.id && x.ty === t); if (!r) return '<td>다시 돌리면 계산</td>';
+    return `<td>생존 ${(r.surv * 100).toFixed(0)}%<br><span style="color:${r.roi >= 0 ? 'var(--org)' : 'var(--mute)'}">ROI ${(r.roi * 100).toFixed(0)}%</span><span class="cellb" style="width:${(r.surv * 100).toFixed(0)}%;opacity:${0.35 + r.surv * 0.65}"></span></td>`;
+  }).join('')}</tr>`).join('');
+  $('distTbl').innerHTML = head + body;
+  const mine = D.filter(x => x.dist.id === cur).sort((a, b) => (b.surv + b.best.roi * 0.3) - (a.surv + a.best.roi * 0.3));
+  const top = mine[0]; if (!top) { $('bestCard').innerHTML = '<small>AI BEST</small><h3>이 상권은 다시 돌리면 계산돼요</h3>'; return; }
+  const b = top.best, dn = b.d.id === 0 ? '좌석 우선 안' : '설계안 #' + String(b.d.id).padStart(3, '0');
+  $('bestCard').innerHTML = `<small>🏆 AI BEST · ${esc(top.dist.name)} · 예산 ${fmt(S.env.inv + S.env.cash0)}만 원</small><h3>${esc(E.TYPES[top.ty].name)} — ${esc(dn)}</h3>
+   <p style="margin:0;color:var(--mute);font-size:14px">${esc(E.describe(b.d))}</p>
+   <div class="n"><div><b>${(b.s / 20 * 100).toFixed(0)}%</b><span>위기 20개 생존</span></div><div><b style="color:var(--org)">${(b.roi * 100).toFixed(0)}%</b><span>36개월 ROI</span></div><div><b>${b.bep >= 0 ? b.bep + 1 + '개월' : '36개월+'}</b><span>투자 회수(BEP)</span></div></div>
+   <p style="margin:0 0 10px;font-size:14px">이 상권 2위: ${mine[1] ? esc(E.TYPES[mine[1].ty].name) + ' (생존 ' + (mine[1].surv * 100).toFixed(0) + '%, ROI ' + (mine[1].roi * 100).toFixed(0) + '%)' : '–'}</p>
+   <button class="obtn mbtn" id="applyBest">이 업종으로 1만 개 돌리기</button>`;
+  $('applyBest').onclick = () => { setType(top.ty); showTab('t3d'); run(); };
+  $('leadDist').textContent = `${top.dist.name}에서는 ${E.TYPES[top.ty].name}가 가장 잘 버텨요 — 위기 20개 생존 ${(b.s / 20 * 100).toFixed(0)}%, 36개월 ROI ${(b.roi * 100).toFixed(0)}%`;
+  const sv = $('roiSvg'), w = sv.clientWidth || 600, h = 220, cum = b.cum, mn = Math.min(...cum, 0), mx = Math.max(...cum, 0);
+  const X = i => 44 + (w - 56) * i / 35, Y = v => 12 + (h - 36) * (1 - (v - mn) / (mx - mn || 1)), eok = v => (v / 10000).toFixed(1) + '억';
+  sv.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  sv.innerHTML = `<line x1="44" x2="${w - 12}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.line}"/><text x="38" y="${Y(0) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">0</text>
+   <text x="38" y="${Y(mn) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mn)}</text>${mx > 0 ? `<text x="38" y="${Y(mx) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mx)}</text>` : ''}
+   <polygon fill="${C.org}" fill-opacity=".1" points="${X(0)},${Y(0)} ${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')} ${X(cum.length - 1)},${Y(0)}"/>
+   <polyline fill="none" stroke="${C.org}" stroke-width="2.5" points="${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>
+   ${b.bep >= 0 ? `<circle cx="${X(b.bep)}" cy="${Y(cum[b.bep])}" r="5" fill="${C.org}"/><text x="${X(b.bep) + 8}" y="${Y(cum[b.bep]) - 8}" font-size="12" fill="${C.org}">BEP Mo ${b.bep + 1}</text>` : ''}
+   <text x="44" y="${h - 4}" font-size="11" fill="${C.mute}">M01</text><text x="${w - 12}" y="${h - 4}" text-anchor="end" font-size="11" fill="${C.mute}">M36 · ${won(cum[cum.length - 1])}</text>`;
+}
+$('bBest').onclick = () => showTab('tdist');
+
+/* ---------- Pre/Post ---------- */
+function specList(d) {
+  return `<ul><li>좌석 ${d.seats}석 — ${[d.two ? '2인 ' + d.two : '', d.four ? '4인 ' + d.four : '', d.comm ? '공용 바 ' + d.comm + '석' : '', d.bench ? '창가 벤치 ' + d.bench + '석' : ''].filter(Boolean).join(', ') || '없음'}</li><li>픽업 바 ${d.pickW.toFixed(1)}m · 홀 여유 ${d.free.toFixed(1)}㎡</li><li>바리스타 피크 ${d.bar}명${d.pos === 2 ? ' · 키오스크' : ''}${d.machine < 1 ? ' · 3그룹 머신' : ''}</li><li>${d.md ? 'MD 진열대 있음' : 'MD 진열대 없음'}</li></ul>`;
+}
+function renderDuel() {
+  const du = S.duel; if (!du) return;
+  const d0 = S.designs[0], d1 = du.design, env = S.env;
+  $('spec').innerHTML = `<div><h4>현재 안 (Before)</h4>${specList(d0)}<p class="mono" style="font-size:12px;color:var(--mute);margin:6px 0 0">위기 20개 점수 ${Math.floor(E.score(d0, env))} / 40</p></div><div style="border-color:var(--org)"><h4>제안 안 (After)</h4>${specList(d1)}<p class="mono" style="font-size:12px;color:var(--mute);margin:6px 0 0">위기 20개 점수 ${Math.floor(E.score(d1, env))} / 40</p></div>`;
+  const res = r => r.status === 'collapsed' ? `<b style="color:#c43a1f">${r.month}개월 차 파산</b>` : `<b style="color:var(--org)">36개월 ${ST[r.status]}</b> · 누적 현금 ${won(r.cash)}`;
+  $('duel').innerHTML = du.log.map(l => l.who === 'attack'
+    ? `<div class="card a"><span class="who">R${l.round} 파산 설계자</span><div><p>${l.list.map(c => esc(E.CRISES[c].name)).join(' + ')}</p><p class="res">→ 현재 설계 ${res(l.res)}</p></div></div>`
+    : `<div class="card d"><span class="who">R${l.round} 가게 설계자</span><div><p>${l.moves.length ? esc(l.moves.join(' → ')) : '더 나은 수가 없음 — 이 설계로 확정'}</p><p class="res">→ 같은 위기에서 ${res(l.res)}</p></div></div>`).join('');
+  const first = du.log[0], d1st = du.log.filter(l => l.who === 'defend')[0];
+  $('duelT').textContent = first.res.status === 'collapsed' && first.res.month < 34 && d1st && d1st.res.status !== 'collapsed' ? `${first.res.month}개월 만에 망하던 가게가, 설계를 바꾸자 36개월을 버텼어요` : '파산 설계자 vs 가게 설계자';
+}
+function renderReport() {
+  if (!S.before) return;
+  const b = S.before, a = S.afterRes, bs = count(b, 'survived');
+  if (a) {
+    const as = count(a, 'survived'), rs = rescuedN();
+    $('bigNums').innerHTML = `<div><small>BASELINE SURVIVAL</small><b>${pct(bs, 10000)}</b></div><div><small>PROPOSED SURVIVAL</small><b style="color:var(--org)">${pct(as, 10000)}</b></div><div><small>RESCUED BY LAYOUT</small><b style="color:var(--org)">+${fmt(rs)}</b></div>`;
+    $('leadRep').textContent = `설계만 바꿔도 1만 개 중 ${fmt(rs)}개가 더 살아남아요`;
+  }
+  const bar3 = (arr, name) => { const s = count(arr, 'survived'), m = count(arr, 'marginal'), c = count(arr, 'collapsed');
+    return `<div class="row"><span>${name}</span><div class="stack3"><i style="width:${s / 100}%;background:${C.org}"></i><i style="width:${m / 100}%;background:${C.pale}"></i><i style="width:${c / 100}%;background:${C.dead}"></i></div><span class="v">${pct(s, 10000)} 생존</span></div>`; };
+  $('stack').innerHTML = bar3(b, '기존 설계 (Before)') + (a ? bar3(a, '제안 설계 (After)') : '') + `<div class="legend"><span><i style="background:${C.org}"></i>생존</span><span><i style="background:${C.pale}"></i>한계</span><span><i style="background:${C.dead}"></i>파산</span></div>`;
+  $('perCrisis').innerHTML = E.CRISES.map((cr, c) => {
+    let s0 = 0, s1 = 0; for (let i = 0; i < 500; i++) { if (b[c * 500 + i].status === 'survived') s0++; if (a && a[c * 500 + i].status === 'survived') s1++; }
+    return `<div class="row"><span class="mono" style="font-size:12px">SCN-${String(c + 1).padStart(2, '0')} ${esc(cr.short)}</span><div class="tr"><i style="width:${s0 / 5}%;background:${C.dead}"></i>${a ? `<i style="width:${s1 / 5}%;background:${C.org}"></i>` : ''}</div><span class="v">${(s0 / 5).toFixed(0)}% → ${a ? (s1 / 5).toFixed(0) + '%' : '…'}</span></div>`;
+  }).join('') + `<div class="legend"><span><i style="background:${C.dead}"></i>기존</span><span><i style="background:${C.org}"></i>제안</span></div>`;
+  const cz = {}; b.forEach(r => { if (r.cause) cz[r.cause] = (cz[r.cause] || 0) + 1; });
+  const tot = Object.values(cz).reduce((x, y) => x + y, 0) || 1, ord = Object.entries(cz).sort((x, y) => y[1] - x[1]);
+  $('causes').innerHTML = ord.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${v / ord[0][1] * 100}%;background:${C.org}"></i></div><span class="v">${fmt(v)} (${(v / tot * 100).toFixed(0)}%)</span></div>`).join('');
+  const dist = E.DISTRICTS.find(x => x.id === S.env.district) || { closure: 14 };
+  const yearly = (1 - Math.pow(1 - count(b, 'collapsed') / 10000, 1 / 3)) * 100;
+  $('reality').textContent = `현실성 점검 — 기존 설계 1만 개 중 ${pct(count(b, 'collapsed'), 10000)}가 36개월 안에 파산했어요. 연 단위로 약 ${yearly.toFixed(1)}%로, 이 상권 연 폐업률 ${dist.closure}%(샘플값)와 ${Math.abs(yearly - dist.closure) <= 7 ? '비슷한 범위예요' : '차이가 나요 — 조건 설정에서 가정값을 조정해보세요'}. 참고로 미국 소규모 레스토랑의 수명 중앙값은 약 3.75년이에요(arXiv 1410.8603).`;
+  renderCliff(); renderTests();
+}
+function renderCliff() {
+  const rows = S.cliff, svg = $('cliffSvg');
+  if (!rows) { $('cliffLead').textContent = '임계점 계산 중…'; svg.innerHTML = ''; $('checklist').innerHTML = ''; return; }
+  const env = S.env, w = svg.clientWidth || 600, h = 260, L = 44, Rr = 12, Tt = 14, B = 40;
+  const xs = rows.map(r => r.D), ymax = Math.max(...rows.map(r => r.cups)) * 1.12;
+  const X = v => L + (w - L - Rr) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]), Y = v => Tt + (h - Tt - B) * (1 - v / ymax);
+  const changes = []; for (let i = 1; i < rows.length; i++) if (rows[i].best.key !== rows[i - 1].best.key) changes.push(i);
+  const p = [`<line x1="${L}" y1="${Y(0)}" x2="${w - Rr}" y2="${Y(0)}" stroke="${C.line}"/>`];
+  for (let t = 0; t <= ymax; t += ymax > 300 ? 100 : 50) p.push(`<text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${t}</text>`);
+  rows.forEach((r, i) => { if (i % 2 === 0) p.push(`<text x="${X(r.D)}" y="${h - B + 16}" text-anchor="middle" font-size="11" fill="${C.mute}">${r.D}</text>`); });
+  p.push(`<text x="${(L + w) / 2}" y="${h - 6}" text-anchor="middle" font-size="12" fill="${C.mute}">일 잠재 고객(명) · 세로: 1위 설계의 하루 판매(잔)</text>`);
+  changes.forEach(i => { const x = X((rows[i].D + rows[i - 1].D) / 2); p.push(`<line x1="${x}" x2="${x}" y1="${Tt}" y2="${h - B}" stroke="${C.org}" stroke-dasharray="4 3"/>`); });
+  p.push(`<polyline fill="none" stroke="${C.org}" stroke-width="2.5" points="${rows.map(r => X(r.D) + ',' + Y(r.cups)).join(' ')}"/>`);
+  rows.forEach(r => p.push(`<circle cx="${X(r.D)}" cy="${Y(r.cups)}" r="3.5" fill="${r.status === 'survived' ? C.org : r.status === 'marginal' ? C.pale : C.dead}"/>`));
+  p.push(`<line x1="${X(env.D)}" x2="${X(env.D)}" y1="${Tt}" y2="${h - B}" stroke="${C.ink}" stroke-width="1.5"/><text x="${X(env.D) + 4}" y="${Tt + 12}" font-size="12" fill="${C.ink}">현재 가정 ${env.D}명</text>`);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = p.join('');
+  const cur = rows.reduce((q, r) => Math.abs(r.D - env.D) < Math.abs(q.D - env.D) ? r : q, rows[0]), ci = rows.indexOf(cur);
+  let below = null; for (let i = ci; i > 0; i--) if (rows[i].best.key !== rows[i - 1].best.key) { below = i; break; }
+  const be = rows.find(r => r.status === 'survived'), lead = [];
+  if (below != null) { const r1 = rows[below], r0 = rows[below - 1], cups = Math.round((r1.cups + r0.cups) / 2); S.cliffCups = cups;
+    lead.push(`하루 약 ${cups}잔 아래로 떨어지면 1위 설계가 바뀌어요. 그 위에서는 「${E.describe(r1.best)}」, 아래에서는 「${E.describe(r0.best)}」가 가장 잘 버텨요.`); }
+  else { S.cliffCups = null; lead.push('계산한 범위 안에서는 현재 가정 아래로 1위 설계가 바뀌지 않아요.'); }
+  if (be) lead.push(`가장 튼튼한 설계도 표준 운영에서 하루 ${Math.round(be.cups)}잔(일 잠재 고객 ${be.D}명) 아래로는 36개월을 못 버텨요.`);
+  $('cliffLead').textContent = lead.join(' ');
+  $('cliffTitle').textContent = S.cliffCups ? `임계점 리포트 — 하루 ${S.cliffCups}잔` : '임계점 리포트';
+  const dd = S.duel && S.duel.design;
+  $('checklist').innerHTML = [
+    `계약 전 7일 동안 근처 동종 가게 2곳의 12~13시 대기 줄과 하루 판매량을 직접 세어보세요. 하루 ${S.cliffCups || (be ? Math.round(be.cups) : '–')}잔이 갈림길이에요.`,
+    be ? `하루 ${Math.round(be.cups)}잔 미만이 예상되면 설계로는 못 버티는 구간이에요 — 임대료를 다시 협상하거나 입지를 바꾸는 게 맞아요.` : '',
+    dd ? `점심 피크에는 바리스타 ${dd.bar}명, 픽업 바 ${dd.pickW.toFixed(1)}m 이상을 확보하세요.` : '',
+    '공사·상권 쇠퇴·경쟁점 입점은 설계로 막기 어려운 위기예요. 구청 공사 계획과 인근 임대 공실을 계약 전에 확인하세요.'
+  ].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+}
+
+/* ---------- 검증 16개 ---------- */
+function runTests() {
+  const env = S.env, b = S.before, a = S.afterRes, ds = S.designs, d0 = ds[0], t = [];
+  const ok = (name, pass, note) => t.push({ name, pass: !!pass, note: note || '' });
+  ok('결과 10,000개가 모두 계산됨', b.every(Boolean) && a.every(Boolean), '10,000 / 10,000');
+  ok('설계안 500개가 서로 다름', new Set(ds.map(d => d.key)).size === 500);
+  ok('모든 설계의 홀 여유 면적 ≥ 5㎡', ds.every(d => d.free >= 5));
+  const r1 = E.simulate(d0, E.FX[3], env, 1003), r2 = E.simulate(d0, E.FX[3], env, 1003);
+  ok('같은 입력이면 같은 결과 (공통 난수 재현성)', r1.cash === r2.cash);
+  ok('파산 시점이 1~36개월 안', b.every(r => r.month >= 1 && r.month <= 36));
+  ok('피크 대기시간이 유한 (≤ 60분)', b.every(r => isFinite(r.peakW) && r.peakW <= 60));
+  const q = E.lookup(d0, env.D, 1); ok('처리 손님 ≤ 잠재 수요', q.served <= env.D * 1.0001, `${fmt(q.served)} ≤ ${env.D}`);
+  const up = envLike(env, { D: env.D * 1.2 });
+  ok('수요 +20% → 판매량 증가', E.simulate(E.finish(E.clone(d0), up), E.FX[0], up, 1000).servedDay > E.simulate(d0, E.FX[0], env, 1000).servedDay);
+  const hiR = envLike(env, { rent: env.rent * 1.2 }); let sA = 0, sB = 0;
+  for (let i = 0; i < 100; i++) { if (E.simulate(ds[i], E.FX[0], env, 1000).status === 'survived') sA++; if (E.simulate(E.finish(E.clone(ds[i]), hiR), E.FX[0], hiR, 1000).status === 'survived') sB++; }
+  ok('임대료 +20% → 생존 수 감소 또는 동일', sB <= sA, `${sA} → ${sB} (표본 100)`);
+  const hiC = envLike(env, { cogs: env.cogs + 0.05 });
+  ok('원가율 +5%p → 누적 현금 감소', E.simulate(E.finish(E.clone(d0), hiC), E.FX[0], hiC, 1000).cash < E.simulate(d0, E.FX[0], env, 1000).cash);
+  const lam = env.D * E.profile(1.6)[4] / 60, x1 = E.finish(E.clone(d0), env), x2 = E.finish(Object.assign(E.clone(d0), { bar: Math.min(3, d0.bar + 1) }), env);
+  ok('바리스타 추가 → 피크 대기 감소', d0.bar >= 3 || E.hourEval(x2, lam, env, 1, x2.bar).W < E.hourEval(x1, lam, env, 1, x1.bar).W);
+  const x3 = E.finish(Object.assign(E.clone(d0), { pickW: Math.min(3.6, d0.pickW + 0.6), two: Math.max(0, d0.two - 1) }), env);
+  ok('픽업 바 확장 → 픽업 혼잡 감소 또는 동일', E.hourEval(x3, lam, env, 1, x3.bar).crowd <= E.hourEval(x1, lam, env, 1, x1.bar).crowd + 1e-9);
+  ok('제안 설계 생존 ≥ 기존 설계 생존', count(a, 'survived') >= count(b, 'survived'), `${fmt(count(b, 'survived'))} → ${fmt(count(a, 'survived'))}`);
+  let worse = 0; for (let i = 0; i < 500; i += 10) if (E.score(S.after[i], env) + 1e-6 < E.score(ds[i], env)) worse++;
+  ok('개선 루프가 점수를 낮추지 않음 (표본 50)', worse === 0);
+  const atk = S.duel.log.filter(l => l.who === 'attack');
+  ok('파산 설계자는 설계로 버틸 수 있는 위기만 씀', atk.every(l => l.list[0] === 0 || S.ref.some(rd => E.simulate(rd, E.compose(l.list), env, 7777).status !== 'collapsed')));
+  const dist = E.DISTRICTS.find(x => x.id === env.district) || { closure: 14 }, yearly = (1 - Math.pow(1 - count(b, 'collapsed') / 10000, 1 / 3)) * 100;
+  ok('연 폐업률이 상권 폐업률 ±7%p 안', Math.abs(yearly - dist.closure) <= 7, `${yearly.toFixed(1)}% vs ${dist.closure}%`);
+  S.tests = t;
+}
+function renderTests() {
+  if (!S.tests) { $('tests').innerHTML = '<p class="sub" style="margin:0">결과가 다 나오면 자동으로 확인해요.</p>'; $('testT').textContent = '검증 테스트 16개'; return; }
+  const n = S.tests.filter(x => x.pass).length;
+  $('testT').textContent = `검증 테스트 ${n} / 16 통과`;
+  $('tests').innerHTML = S.tests.map((x, i) => `<div class="test"><b class="${x.pass ? '' : 'f'}">${x.pass ? 'PASS' : 'FAIL'}</b><span>${String(i + 1).padStart(2, '0')}. ${esc(x.name)}${x.note ? ` <span class="mono" style="color:var(--mute);font-size:11px">${esc(x.note)}</span>` : ''}</span></div>`).join('');
+}
+
+/* ---------- CSV ---------- */
+$('csvBtn').onclick = () => {
+  let n = 0;
+  $('csv').value.split('\n').forEach(line => { const p = line.split(',').map(s => s.trim()); if (p.length < 4 || !p[0] || isNaN(+p[1])) return; E.DISTRICTS.push({ id: 'u' + Date.now() + n, name: p[0].slice(0, 30), D: +p[1], rent: +p[2] || 300, closure: +p[3] || 14 }); n++; });
+  if (n) { fillDistricts(E.DISTRICTS[E.DISTRICTS.length - 1].id); applyPreset(); renderDist(); }
+  $('csvMsg').textContent = n ? `${n}개 상권을 추가했어요. 다시 돌리면 비교표에도 들어가요.` : '형식을 확인하세요: 이름, 고객 수, 임대료, 폐업률';
+};
+
+/* ---------- 시작 ---------- */
+fillDistricts('seongsu'); applyPreset();
+$('iDist').onchange = () => { applyPreset(); renderDist(); };
+$('typeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-type]'); if (b && b.dataset.type !== S.type) { setType(b.dataset.type); run(); } });
+$('iPy').oninput = ctxText;
+$('ctl').addEventListener('submit', e => { e.preventDefault(); run(); });
+let rzT = null; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (!$('trep').hidden) renderCliff(); if (!$('tdist').hidden) renderDist(); }, 150); }).observe(document.body);
+run();
+}
+
+</script>
+</body>
+</html>
