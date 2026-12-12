@@ -46,6 +46,12 @@ nav.tabs button[aria-selected=true] b{color:var(--org)}
 .mbtn{font:500 12px var(--mono)!important;letter-spacing:.03em}
 .obtn{border-color:var(--org)!important;color:var(--org);background:var(--orgs)!important}
 .on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+.cond2{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.cond2 label{display:flex;flex-direction:column;gap:4px;font:12px var(--mono);color:var(--mute)}
+.cond2 .addr{flex:2 1 260px}.cond2 .bud{flex:1 1 140px}
+.cond2 input{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;font:500 15px Inter,"Noto Sans KR",sans-serif;width:100%}
+.cond2 button{min-height:42px}
+.cond2 .hint{flex:1 1 100%;font:12px var(--mono);color:var(--mute)}
 details.cond{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
 details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--mute)}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:4px 0 14px}
@@ -74,29 +80,24 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <div class="seg" role="group" aria-label="업종" id="typeSeg">
    <button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button>
   </div>
-  <select id="iDist" aria-label="상권"></select>
+  <select id="iDist" aria-label="상권" hidden></select>
   <span class="sp"></span>
   <button class="mbtn" id="bBest">🏆 AI 추천</button>
   <button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button>
   <button class="mbtn" id="bRevolve">⟳ 자동 회전</button>
   <button class="mbtn" id="bIso">기본 시점</button>
  </div>
- <details class="cond"><summary>조건 설정 — 평수 · 수요 · 객단가 · 임대료 · 예산 · 원가 · 인건비</summary>
-  <form class="ctl" id="ctl">
-   <label>평수<input id="iPy" type="number" min="8" max="40" step="1" value="15"></label>
-   <label>일 잠재 고객(명)<input id="iD" type="number" min="40" max="500" step="5"></label>
-   <label>객단가(원)<input id="iPrice" type="number" min="1000" step="500"></label>
-   <label>월 임대료(만 원)<input id="iRent" type="number" min="50" step="10"></label>
-   <label>운영자금(만 원)<input id="iCash" type="number" min="0" step="100" value="3000"></label>
-   <label>인테리어 투자(만 원)<input id="iInv" type="number" min="0" step="500" value="10000"></label>
-   <label>원가율(%)<input id="iCogs" type="number" min="10" max="70" step="1"></label>
-   <label>시급(원)<input id="iWage" type="number" min="5000" step="10" value="10320"></label>
-   <label>점주 생활비(만 원/월)<input id="iOwner" type="number" min="0" step="10" value="300"></label>
-   <label>대출 상환(만 원/월)<input id="iLoan" type="number" min="0" step="10" value="220"></label>
-   <label>관리비·고정비(만 원/월)<input id="iFixed" type="number" min="0" step="10" value="300"></label>
-   <label>&nbsp;<button class="obtn mbtn" type="submit" style="min-height:42px">⚡ 10,000개 다시 돌리기</button></label>
-  </form>
- </details>
+ <form class="cond2" id="ctl">
+  <label class="addr">주소<input id="iAddr" type="text" value="서울 성동구 성수동2가 연무장길" autocomplete="street-address" placeholder="예: 서울 마포구 연남동"></label>
+  <label class="bud">예산(만 원)<input id="iBudget" type="number" min="1000" step="500" value="13000"></label>
+  <button class="obtn mbtn" type="submit">⚡ 1만 개 돌리기</button>
+  <span class="hint" id="addrHint"></span>
+  <div hidden>
+   <input id="iPy" type="number" value="15"><input id="iD" type="number"><input id="iPrice" type="number"><input id="iRent" type="number">
+   <input id="iCash" type="number" value="3000"><input id="iInv" type="number" value="10000"><input id="iCogs" type="number">
+   <input id="iWage" type="number" value="10320"><input id="iOwner" type="number" value="300"><input id="iLoan" type="number" value="220"><input id="iFixed" type="number" value="300">
+  </div>
+ </form>
  <div class="prog"><div class="bar"><i id="prog"></i></div><span id="stage">준비 중…</span></div>
 </div>
 
@@ -162,7 +163,6 @@ section.pane[hidden]{display:none}
  <div class="tool2">
   <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · 기존 안</button><button id="bP" aria-pressed="true">P · 제안 안</button></div>
   <select id="scnSel" aria-label="피크 시나리오"></select>
-  <button id="bPlay" class="mbtn">❚❚ 손님 흐름 멈춤</button>
  </div>
  <div class="fp">
   <div class="fph">
@@ -262,7 +262,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 </style>
 <section class="pane wrap" id="tdist" role="tabpanel" hidden>
  <h2 class="lead" id="leadDist">상권과 업종을 바꿔 가며, 살아남을 확률과 투자수익률을 비교해요</h2>
- <p class="sub">상권 데이터(일 잠재 고객·임대료)와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
+ <p class="sub">주소와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
  <div class="best">
   <div class="bc" id="bestCard"><small>AI 추천 · 계산 중</small><h3>–</h3></div>
   <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36개월 누적 수익 · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
@@ -309,10 +309,8 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
   <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 AI 언어모델 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
   <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
  <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
- <div class="box"><h3>위기별 생존율 — 기존 vs 제안</h3><p class="sub" style="margin:0">수요 자체가 꺾이는 위기(공사·쇠퇴·경쟁)는 설계로 못 막는 몫이 남아요. 그게 계약을 다시 생각할 신호예요.</p><div class="rows" id="perCrisis"></div></div>
- <div class="box"><h3>기존 설계가 망한 이유</h3><div class="rows" id="causes"></div></div>
  <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>
- <div class="box"><h3 id="testT">검증 테스트 16개</h3><p class="sub" style="margin:0">원작처럼 결과가 나올 때마다 검증 항목 16개를 자동으로 확인해요.</p><div class="tests" id="tests"></div><p class="sub" id="reality" style="margin:12px 0 0"></p></div>
+ <div class="box"><h3 id="testT">검증 테스트 16개</h3><p class="sub" style="margin:0">원작처럼 결과가 나올 때마다 검증 항목 16개를 자동으로 확인해요.</p><div class="tests" id="tests"></div></div>
  <details class="box"><summary style="cursor:pointer;color:var(--org);font:500 13px var(--mono);min-height:30px">계산식과 참고 자료</summary>
   <ol class="ref">
    <li><b>대기열</b> — 시간대별 도착률로 주문대와 바리스타를 M/M/c 대기행렬(Erlang C)로 계산하고, 용량을 넘으면 유체 근사. 기대 대기가 인내 시간을 넘으면 로지스틱 확률로 이탈. 픽업 대기 인원이 픽업 바 수용(폭 ÷ 0.55m)을 넘으면 혼잡도가 제조 시간을 늘려요.</li>

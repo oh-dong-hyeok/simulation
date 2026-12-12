@@ -24,6 +24,17 @@ function ctxText() {
   const d = E.DISTRICTS.find(x => x.id === $('iDist').value);
   $('ctxTxt').textContent = `${d.name} · ${TYPEKO[S.type]} (${$('iPy').value}평)`;
 }
+const ADDR_KEYS = { seongsu: ['성수', '연무장', '성동'], yeonnam: ['연남', '마포', '홍대'], euljiro: ['을지로', '중구', '충무로'], gangnam: ['강남', '역삼', '서초'] };
+function resolveAddr() {
+  const t = $('iAddr').value.replace(/\s+/g, '');
+  let hit = E.DISTRICTS.find(d => (ADDR_KEYS[d.id] || []).some(k => t.includes(k)) || (!ADDR_KEYS[d.id] && t.includes(d.name.replace(/\s+/g, ''))));
+  const msg = hit ? `주소 → ${hit.name} 상권 데이터(일 잠재 고객 ${hit.D}명 · 월 임대료 ${hit.rent}만 원, 샘플값)로 계산해요` : `주소를 상권 목록에서 찾지 못해 성수 연무장길 기준으로 계산해요 (지원: 성수·연남·을지로·강남, 3번 탭에서 상권 추가 가능)`;
+  if (!hit) hit = E.DISTRICTS[0];
+  $('iDist').value = hit.id; $('addrHint').textContent = msg;
+  const bud = Math.max(1000, +$('iBudget').value || 13000), cash = Math.round(bud * 0.23 / 100) * 100;
+  $('iCash').value = cash; $('iInv').value = bud - cash;
+  $('addrHint').textContent += ` · 예산 ${fmt(bud)}만 원 = 인테리어 ${fmt(bud - cash)}만 + 운영자금 ${fmt(cash)}만`;
+}
 function readEnv() {
   const n = id => +$(id).value;
   const e = E.makeEnv({ district: $('iDist').value, type: S.type, pyeong: n('iPy'), D: n('iD'), price: n('iPrice'), rent: n('iRent'),
@@ -578,7 +589,6 @@ function buildSwarm() {
 }
 $('bB').onclick = () => { T.which = 'before'; build3d(); };
 $('bP').onclick = () => { T.which = 'after'; build3d(); };
-$('bPlay').onclick = () => { T.play = !T.play; $('bPlay').textContent = T.play ? '❚❚ 손님 흐름 멈춤' : '▶ 손님 흐름 재생'; };
 $('scnSel').onchange = () => { T.peak = +$('scnSel').value; T.beforeM && (T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0]))); resetSim(); updateHud(); };
 $('bSwarm').onclick = () => { T.swarm = !T.swarm; $('bSwarm').classList.toggle('on', T.swarm); showTab('t3d'); if (R) { const z = T.swarm ? 0.62 : 1; R.cam.zoom = z; R.cam.updateProjectionMatrix(); } buildSwarm(); };
 $('bRevolve').onclick = () => { T.revolve = !T.revolve; $('bRevolve').classList.toggle('on', T.revolve); showTab('t3d'); };
@@ -675,16 +685,6 @@ function renderReport() {
   const bar3 = (arr, name) => { const s = count(arr, 'survived'), m = count(arr, 'marginal'), c = count(arr, 'collapsed');
     return `<div class="row"><span>${name}</span><div class="stack3"><i style="width:${s / 100}%;background:${C.org}"></i><i style="width:${m / 100}%;background:${C.pale}"></i><i style="width:${c / 100}%;background:${C.dead}"></i></div><span class="v">${pct(s, 10000)} 생존</span></div>`; };
   $('stack').innerHTML = bar3(b, '기존 설계') + (a ? bar3(a, '제안 설계') : '') + `<div class="legend"><span><i style="background:${C.org}"></i>생존</span><span><i style="background:${C.pale}"></i>한계</span><span><i style="background:${C.dead}"></i>파산</span></div>`;
-  $('perCrisis').innerHTML = E.CRISES.map((cr, c) => {
-    let s0 = 0, s1 = 0; for (let i = 0; i < 500; i++) { if (b[c * 500 + i].status === 'survived') s0++; if (a && a[c * 500 + i].status === 'survived') s1++; }
-    return `<div class="row"><span class="mono" style="font-size:12px">위기 ${String(c + 1).padStart(2, '0')} ${esc(cr.short)}</span><div class="tr"><i style="width:${s0 / 5}%;background:${C.dead}"></i>${a ? `<i style="width:${s1 / 5}%;background:${C.org}"></i>` : ''}</div><span class="v">${(s0 / 5).toFixed(0)}% → ${a ? (s1 / 5).toFixed(0) + '%' : '…'}</span></div>`;
-  }).join('') + `<div class="legend"><span><i style="background:${C.dead}"></i>기존</span><span><i style="background:${C.org}"></i>제안</span></div>`;
-  const cz = {}; b.forEach(r => { if (r.cause) cz[r.cause] = (cz[r.cause] || 0) + 1; });
-  const tot = Object.values(cz).reduce((x, y) => x + y, 0) || 1, ord = Object.entries(cz).sort((x, y) => y[1] - x[1]);
-  $('causes').innerHTML = ord.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><div class="tr"><i style="width:${v / ord[0][1] * 100}%;background:${C.org}"></i></div><span class="v">${fmt(v)} (${(v / tot * 100).toFixed(0)}%)</span></div>`).join('');
-  const dist = E.DISTRICTS.find(x => x.id === S.env.district) || { closure: 14 };
-  const yearly = (1 - Math.pow(1 - count(b, 'collapsed') / 10000, 1 / 3)) * 100;
-  $('reality').textContent = `현실성 점검 — 기존 설계 1만 개 중 ${pct(count(b, 'collapsed'), 10000)}가 36개월 안에 파산했어요. 연 단위로 약 ${yearly.toFixed(1)}%로, 이 상권 연 폐업률 ${dist.closure}%(샘플값)와 ${Math.abs(yearly - dist.closure) <= 7 ? '비슷한 범위예요' : '차이가 나요 — 조건 설정에서 가정값을 조정해보세요'}. 참고로 미국 소규모 레스토랑의 수명 중앙값은 약 3.75년이에요(arXiv 1410.8603).`;
   renderCliff(); renderTests();
 }
 function renderCliff() {
@@ -764,16 +764,15 @@ function renderTests() {
 $('csvBtn').onclick = () => {
   let n = 0;
   $('csv').value.split('\n').forEach(line => { const p = line.split(',').map(s => s.trim()); if (p.length < 4 || !p[0] || isNaN(+p[1])) return; E.DISTRICTS.push({ id: 'u' + Date.now() + n, name: p[0].slice(0, 30), D: +p[1], rent: +p[2] || 300, closure: +p[3] || 14 }); n++; });
-  if (n) { fillDistricts(E.DISTRICTS[E.DISTRICTS.length - 1].id); applyPreset(); renderDist(); }
+  if (n) { const last = E.DISTRICTS[E.DISTRICTS.length - 1]; fillDistricts(last.id); $('iAddr').value = last.name; resolveAddr(); applyPreset(); renderDist(); }
   $('csvMsg').textContent = n ? `${n}개 상권을 추가했어요. 다시 돌리면 비교표에도 들어가요.` : '형식을 확인하세요: 이름, 고객 수, 임대료, 폐업률';
 };
 
 /* ---------- 시작 ---------- */
-fillDistricts('seongsu'); applyPreset();
+fillDistricts('seongsu'); resolveAddr(); applyPreset();
 $('iDist').onchange = () => { applyPreset(); renderDist(); };
 $('typeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-type]'); if (b && b.dataset.type !== S.type) { setType(b.dataset.type); run(); } });
-$('iPy').oninput = ctxText;
-$('ctl').addEventListener('submit', e => { e.preventDefault(); run(); });
+$('ctl').addEventListener('submit', e => { e.preventDefault(); resolveAddr(); applyPreset(); renderDist(); run(); });
 let rzT = null; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (!$('trep').hidden) renderCliff(); if (!$('tdist').hidden) renderDist(); }, 150); }).observe(document.body);
 run();
 }
