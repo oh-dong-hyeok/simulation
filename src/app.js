@@ -38,8 +38,13 @@ function resolveAddr() {
 function readEnv() {
   const n = id => +$(id).value;
   const e = E.makeEnv({ district: $('iDist').value, type: S.type, pyeong: n('iPy'), D: n('iD'), price: n('iPrice'), rent: n('iRent'),
-    cash0: n('iCash'), cogs: n('iCogs') / 100, wage: n('iWage'), owner: n('iOwner'), loan: n('iLoan'), fixed: n('iFixed') });
+    cash0: n('iCash'), cogs: n('iCogs') / 100, wage: n('iWage'), owner: n('iOwner'), loan: n('iLoan'), fixed: n('iFixed'), ranges: readRanges() });
   e.inv = n('iInv'); return e;
+}
+function readRanges() {
+  const g = id => +$(id).value, rr = {};
+  [['py', 'rPy'], ['two', 'rTwo'], ['four', 'rFour'], ['comm', 'rComm'], ['bench', 'rBench'], ['pickW', 'rPick'], ['bar', 'rBar']].forEach(([k, id]) => { rr[k] = [g(id + '0'), g(id + '1')]; });
+  rr.pos = $('rPos').checked; rr.machine = $('rMac').checked; rr.md = $('rMd').checked; return rr;
 }
 function envLike(env, over) { // env를 바꿔 새 환경 만들기
   const e = E.makeEnv(Object.assign({ district: env.district, type: env.type, pyeong: env.pyeong, D: env.D, price: env.price * 10000, rent: env.rent,
@@ -209,7 +214,8 @@ function drawCash(cv, a, bep) {
 
 /* ---------- 3D ---------- */
 const T = { which: 'after', play: true, peak: 0, items: [], agents: [], sel: null, swarm: false, revolve: false };
-const W3 = 7.6, D3 = 4.6, ENT = { x: W3 / 2 - 1.3, z: D3 / 2 };
+let W3 = 7.6, D3 = 4.6, ENT = { x: W3 / 2 - 1.3, z: D3 / 2 }, SC = 1;
+function setSize(py) { SC = Math.sqrt((py || 15) / 15); W3 = +(7.6 * SC).toFixed(2); D3 = +(4.6 * SC).toFixed(2); ENT = { x: W3 / 2 - 1.3, z: D3 / 2 }; }
 const SCN = [
   { name: '평시 점심 피크', ko: '평시 점심 피크', dem: 1, peak: 1, svc: 1 },
   { name: '오피스 입주 피크', ko: '오피스 입주 피크', dem: 1.12, peak: 1.6, svc: 1 },
@@ -225,7 +231,7 @@ function layout(d) {
   const it = [], add = o => { o.id = 'f' + (FIXN++); it.push(o); return o; };
   add({ k: 'pos', label: '주문·계산대', x: -0.4, z: -D3 / 2 + 0.4, w: 1.8, d: 0.7, h: 1.0, fixed: true });
   add({ k: 'pick', label: '에스프레소 픽업 바', x: W3 / 2 - 0.35, z: -D3 / 2 + 0.1 + d.pickW / 2, w: 0.6, d: d.pickW, h: 1.0, fixed: true });
-  add({ k: 'back', label: '로스터리·창고', x: -2.6, z: -D3 / 2 + 0.3, w: 1.6, d: 0.5, h: 1.4, fixed: true });
+  add({ k: 'back', label: '로스터리·창고', x: -W3 / 2 + 1.2, z: -D3 / 2 + 0.3, w: 1.6, d: 0.5, h: 1.4, fixed: true });
   if (d.md) add({ k: 'md', label: '원두·굿즈 진열대', x: 0.9, z: 1.85, w: 1.3, d: 0.45, h: 1.0 });
   if (d.bench) add({ k: 'bench', label: '창가 대기 벤치', x: -W3 / 2 + 0.3, z: 0, w: 0.45, d: d.bench * 0.55, h: 0.45, seats: d.bench });
   if (d.comm) add({ k: 'comm', label: '공용 바', x: -W3 / 2 + 0.6 + d.comm * 0.3, z: D3 / 2 - 0.3, w: d.comm * 0.6, d: 0.45, h: 1.0, seats: d.comm });
@@ -327,8 +333,10 @@ function build3d() {
     requestAnimationFrame(loop);
   }
   T.base = T.which === 'before' ? S.designs[0] : S.duel.design;
+  setSize(S.designs[0].py); const bl = layout(S.designs[0]); T.beforeM0 = { items: bl };
+  setSize(T.base.py);
   T.items = layout(T.base); T.sel = T.items.find(i => !i.fixed) || null;
-  T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0]));
+  { const keep = [W3, D3, ENT, SC]; setSize(S.designs[0].py); T.beforeM = peakMetrics(S.designs[0], layout(S.designs[0])); [W3, D3, ENT, SC] = keep; }
   const after = T.which === 'after';
   $('fpTag').textContent = (after ? '제안 안' : '기존 안') + ' · 가구를 끌거나 360° 돌려보세요';
   $('fpTitle').textContent = after ? '제안 평면도 (설계 A · 픽업 중심)' : '기존 평면도 (현재 안 · 좌석 우선)';
@@ -337,7 +345,7 @@ function build3d() {
 }
 function resize3d() {
   if (!R) return; const cv = $('c3d'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-  R.renderer.setSize(w, h, false); const a = w / h, f = a < 1.2 ? 9.5 / a : 7.2;
+  R.renderer.setSize(w, h, false); const a = w / h, f = (a < 1.2 ? 9.5 / a : 7.2) * SC;
   R.cam.left = -f * a / 2; R.cam.right = f * a / 2; R.cam.top = f / 2; R.cam.bottom = -f / 2; R.cam.updateProjectionMatrix();
 }
 function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(c || '#a3a39c') })); m.add(e); return e; }
@@ -606,7 +614,7 @@ async function runDistricts(my) {
   for (const dist of E.DISTRICTS) {
     for (const ty of types) {
       const t = E.TYPES[ty];
-      const env = E.makeEnv({ district: dist.id, type: ty, pyeong: base.pyeong, D: Math.round(dist.D * DMUL[ty]), rent: dist.rent, price: t.price, cogs: t.cogs, cash0: base.cash0, wage: base.wage, owner: base.owner, loan: base.loan, fixed: base.fixed });
+      const env = E.makeEnv({ ranges: base.ranges, district: dist.id, type: ty, pyeong: base.pyeong, D: Math.round(dist.D * DMUL[ty]), rent: dist.rent, price: t.price, cogs: t.cogs, cash0: base.cash0, wage: base.wage, owner: base.owner, loan: base.loan, fixed: base.fixed });
       env.inv = base.inv;
       const ds = E.genDesigns(env, 100); let surv = 0, best = null, bestS = -1; const rois = [];
       for (const d of ds) {
@@ -661,7 +669,7 @@ $('bBest').onclick = () => showTab('tdist');
 
 /* ---------- Pre/Post ---------- */
 function specList(d) {
-  return `<ul><li>좌석 ${d.seats}석 — ${[d.two ? '2인 ' + d.two : '', d.four ? '4인 ' + d.four : '', d.comm ? '공용 바 ' + d.comm + '석' : '', d.bench ? '창가 벤치 ' + d.bench + '석' : ''].filter(Boolean).join(', ') || '없음'}</li><li>픽업 바 ${d.pickW.toFixed(1)}m · 홀 여유 ${d.free.toFixed(1)}㎡</li><li>바리스타 피크 ${d.bar}명${d.pos === 2 ? ' · 키오스크' : ''}${d.machine < 1 ? ' · 3그룹 머신' : ''}</li><li>${d.md ? '굿즈 진열대 있음' : '굿즈 진열대 없음'}</li></ul>`;
+  return `<ul><li>매장 ${d.py}평 · 좌석 ${d.seats}석 — ${[d.two ? '2인 ' + d.two : '', d.four ? '4인 ' + d.four : '', d.comm ? '공용 바 ' + d.comm + '석' : '', d.bench ? '창가 벤치 ' + d.bench + '석' : ''].filter(Boolean).join(', ') || '없음'}</li><li>픽업 바 ${d.pickW.toFixed(1)}m · 홀 여유 ${d.free.toFixed(1)}㎡</li><li>바리스타 피크 ${d.bar}명${d.pos === 2 ? ' · 키오스크' : ''}${d.machine < 1 ? ' · 3그룹 머신' : ''}</li><li>${d.md ? '굿즈 진열대 있음' : '굿즈 진열대 없음'}</li></ul>`;
 }
 function renderDuel() {
   const du = S.duel; if (!du) return;
@@ -727,7 +735,7 @@ function runTests() {
   const env = S.env, b = S.before, a = S.afterRes, ds = S.designs, d0 = ds[0], t = [];
   const ok = (name, pass, note) => t.push({ name, pass: !!pass, note: note || '' });
   ok('결과 10,000개가 모두 계산됨', b.every(Boolean) && a.every(Boolean), '10,000 / 10,000');
-  ok('설계안 500개가 서로 다름', new Set(ds.map(d => d.key)).size === 500);
+  ok('설계안 500개 생성', ds.length === 500, `서로 다른 설계 ${ds.uniq || new Set(ds.map(d => d.key)).size}개`);
   ok('모든 설계의 홀 여유 면적 ≥ 5㎡', ds.every(d => d.free >= 5));
   const r1 = E.simulate(d0, E.FX[3], env, 1003), r2 = E.simulate(d0, E.FX[3], env, 1003);
   ok('같은 입력이면 같은 결과 (공통 난수 재현성)', r1.cash === r2.cash);
@@ -768,7 +776,7 @@ let SAMPLE = null, aiBusy = false;
   if (SAMPLE) { $('bClaude').hidden = false; $('aiMsg').textContent = '버튼을 누르면 Claude가 두 에이전트 역할을 맡아 3라운드를 진행해요. 처음 한 번은 사용 동의 창이 떠요.'; }
 })();
 function specText(d) {
-  return `2인 테이블 ${d.two}개, 4인 테이블 ${d.four}개, 공용 바 ${d.comm}석, 창가 벤치 ${d.bench}석(총 ${d.seats}석), 픽업 바 ${d.pickW.toFixed(1)}m, 피크 바리스타 ${d.bar}명, 키오스크 ${d.pos === 2 ? '있음' : '없음'}, 3그룹 머신 ${d.machine < 1 ? '있음' : '없음'}, 굿즈 진열대 ${d.md ? '있음' : '없음'}, 홀 여유 ${d.free.toFixed(1)}㎡`;
+  return `매장 ${d.py}평, 2인 테이블 ${d.two}개, 4인 테이블 ${d.four}개, 공용 바 ${d.comm}석, 창가 벤치 ${d.bench}석(총 ${d.seats}석), 픽업 바 ${d.pickW.toFixed(1)}m, 피크 바리스타 ${d.bar}명, 키오스크 ${d.pos === 2 ? '있음' : '없음'}, 3그룹 머신 ${d.machine < 1 ? '있음' : '없음'}, 굿즈 진열대 ${d.md ? '있음' : '없음'}, 홀 여유 ${d.free.toFixed(1)}㎡`;
 }
 const resText = r => r.status === 'collapsed' ? `${r.month}개월 차 파산` : `36개월 ${ST[r.status]}, 누적 현금 ${Math.round(r.cash)}만 원`;
 function parseJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (e) { return null; } }
@@ -776,7 +784,7 @@ function applyMoves(d, labels) {
   let cur = E.finish(E.clone(d), S.env); const applied = [], skipped = [];
   for (const lb of labels || []) {
     const mv = E.MOVES.find(m => m.label === lb);
-    if (!mv || !mv.ok(cur)) { skipped.push(lb); continue; }
+    if (!mv || !mv.ok(cur, S.env)) { skipped.push(lb); continue; }
     const n = E.clone(cur); mv.ap(n); E.finish(n, S.env);
     if (!E.feasible(n)) { skipped.push(lb); continue; }
     cur = n; applied.push(lb);
@@ -844,8 +852,25 @@ $('csvBtn').onclick = () => {
   $('csvMsg').textContent = n ? `${n}개 상권을 추가했어요. 다시 돌리면 비교표에도 들어가요.` : '형식을 확인하세요: 이름, 고객 수, 임대료, 폐업률';
 };
 
+/* ---------- 설계 범위 ---------- */
+const RANGE_UI = [['py', 'rPy', '평수(평)', 8, 40, 1], ['two', 'rTwo', '2인 테이블(개)', 0, 16, 1], ['four', 'rFour', '4인 테이블(개)', 0, 8, 1], ['comm', 'rComm', '공용 바(석)', 0, 16, 2], ['bench', 'rBench', '창가 벤치(석)', 0, 10, 1], ['pickW', 'rPick', '픽업 바(m)', 0.6, 6, 0.6], ['bar', 'rBar', '피크 바리스타(명)', 1, 6, 1]];
+function drawRanges(rr) {
+  rr = E.normRanges(rr);
+  $('rangeGrid').innerHTML = RANGE_UI.map(([k, id, lb, mn, mx, st]) => `<div class="rg"><span>${lb}</span><input id="${id}0" type="number" min="${mn}" max="${mx}" step="${st}" value="${rr[k][0]}" aria-label="${lb} 최소"><i>~</i><input id="${id}1" type="number" min="${mn}" max="${mx}" step="${st}" value="${rr[k][1]}" aria-label="${lb} 최대"></div>`).join('') +
+   `<label class="rk"><input id="rPos" type="checkbox" ${rr.pos ? 'checked' : ''}> 키오스크 포함</label><label class="rk"><input id="rMac" type="checkbox" ${rr.machine ? 'checked' : ''}> 3그룹 머신 포함</label><label class="rk"><input id="rMd" type="checkbox" ${rr.md ? 'checked' : ''}> 굿즈 진열대 포함</label>`;
+  rangeInfo();
+}
+function rangeInfo() {
+  const rr = E.normRanges(readRanges()); let n = 1;
+  RANGE_UI.forEach(([k, , , , , st]) => { n *= Math.floor((rr[k][1] - rr[k][0]) / st + 1e-9) + 1; });
+  n *= (rr.pos ? 2 : 1) * (rr.machine ? 2 : 1) * (rr.md ? 2 : 1);
+  $('rangeInfo').textContent = `가능한 조합 약 ${fmt(n)}가지 중에서, 매장에 들어가는 설계안 500개를 골라 위기 20개와 곱해요.` + (n < 500 ? ' 범위가 좁아서 같은 설계안이 반복돼요.' : '');
+}
+$('rangeGrid').addEventListener('input', rangeInfo);
+$('rangeReset').onclick = () => drawRanges();
+
 /* ---------- 시작 ---------- */
-fillDistricts('seongsu'); resolveAddr(); applyPreset();
+drawRanges(); fillDistricts('seongsu'); resolveAddr(); applyPreset();
 $('iDist').onchange = () => { applyPreset(); renderDist(); };
 $('typeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-type]'); if (b && b.dataset.type !== S.type) { setType(b.dataset.type); run(); } });
 $('ctl').addEventListener('submit', e => { e.preventDefault(); resolveAddr(); applyPreset(); renderDist(); run(); });

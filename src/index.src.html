@@ -51,6 +51,10 @@ nav.tabs button[aria-selected=true] b{color:var(--org)}
 .cond2 .addr{flex:2 1 260px}.cond2 .bud{flex:1 1 140px}
 .cond2 input{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;font:500 15px Inter,"Noto Sans KR",sans-serif;width:100%}
 .cond2 button{min-height:42px}
+.rng{flex:1 1 100%;border-top:1px solid var(--line);padding-top:8px}.rng summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--org)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) 72px auto 72px;gap:6px;align-items:center;font-size:13px}.rg input{min-height:38px;padding:0 6px;font:500 14px var(--mono)}.rg i{font-style:normal;color:var(--mute)}
+.rk{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font:13px Inter,"Noto Sans KR",sans-serif!important;color:var(--ink)!important;min-height:38px}.rk input{width:18px!important;min-height:18px!important}
 .cond2 .hint{flex:1 1 100%;font:12px var(--mono);color:var(--mute)}
 details.cond{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
 details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--mute)}
@@ -92,6 +96,11 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <label class="bud">예산(만 원)<input id="iBudget" type="number" min="1000" step="500" value="13000"></label>
   <button class="obtn mbtn" type="submit">⚡ 1만 개 돌리기</button>
   <span class="hint" id="addrHint"></span>
+  <details class="rng"><summary>설계 범위 조정 — 평수·테이블·픽업 바·바리스타를 어디까지 시험할지</summary>
+   <div class="rgrid" id="rangeGrid"></div>
+   <p class="hint" id="rangeInfo"></p>
+   <button type="button" class="mbtn" id="rangeReset">기본 범위로</button>
+  </details>
   <div hidden>
    <input id="iPy" type="number" value="15"><input id="iD" type="number"><input id="iPrice" type="number"><input id="iRent" type="number">
    <input id="iCash" type="number" value="3000"><input id="iInv" type="number" value="10000"><input id="iCogs" type="number">

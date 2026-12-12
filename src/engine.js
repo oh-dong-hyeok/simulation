@@ -79,45 +79,69 @@ var ENGINE = (function () {
       startMonth: 0
     };
     e.hall = e.pyeong * 3.3058 * 0.7;
+    e.rentPer = e.rent / e.pyeong; // 상권 임대료는 기준 평수(15평) 기준 → 평당 임대료
+    e.ranges = normRanges(o.ranges);
     e.wageHour = e.wage * 1.35 / 10000;
     return e;
   }
 
+  /* ---------- 설계 범위 ---------- */
+  var DEFAULT_RANGES = { py: [10, 25], two: [0, 10], four: [0, 4], comm: [0, 10], bench: [0, 6], pickW: [1.2, 4.2], bar: [1, 4], pos: true, machine: true, md: true };
+  function normRanges(r) {
+    r = r || {}; var o = {};
+    Object.keys(DEFAULT_RANGES).forEach(function (k) {
+      var dv = DEFAULT_RANGES[k], v = r[k] != null ? r[k] : dv;
+      if (Array.isArray(dv)) { var a = +v[0], b = +v[1]; if (!isFinite(a)) a = dv[0]; if (!isFinite(b)) b = dv[1]; if (a > b) { var t = a; a = b; b = t; } o[k] = [a, b]; }
+      else o[k] = !!v;
+    });
+    return o;
+  }
+  function inR(env, k, v) { var r = env.ranges[k]; return v >= r[0] - 1e-9 && v <= r[1] + 1e-9; }
+  function clampR(env, k, v) { var r = env.ranges[k]; return Math.max(r[0], Math.min(r[1], v)); }
+
   /* ---------- 설계안 ---------- */
   function finish(d, env) {
+    if (!d.py) d.py = env.pyeong;
+    d.hall = d.py * 3.3058 * 0.7;
     d.seats = 2 * d.two + 4 * d.four + d.comm + d.bench;
     var furn = d.two * 1.5 + d.four * 2.8 + d.comm * 0.7 + d.bench * 0.6;
-    d.free = env.hall - 5.5 - d.pickW * 0.6 - (d.md ? 1.6 : 0) - furn;
+    d.free = d.hall - 5.5 - d.pickW * 0.6 - (d.md ? 1.6 : 0) - furn;
     var need = 13 + d.pickW * 0.9;
     var r = d.free / need;
     d.spatial = d.spatialOverride || (r >= 1 ? 1 : 1 + (1 - r) * 0.9);
     d.walk = d.walkOverride || (10.5 + d.seats * 0.12 + (d.md ? 1.4 : 0) + Math.max(0, 1 - r) * 4);
-    d.key = [d.two, d.four, d.comm, d.bench, d.pickW, d.pos, d.bar, d.machine, d.md].join('|');
+    d.key = [d.py, d.two, d.four, d.comm, d.bench, d.pickW, d.pos, d.bar, d.machine, d.md].join('|');
     return d;
   }
   function feasible(d) { return d.free >= 5 && d.two >= 0 && d.four >= 0 && d.comm >= 0; }
-  function clone(d) { return { two: d.two, four: d.four, comm: d.comm, bench: d.bench, pickW: d.pickW, pos: d.pos, bar: d.bar, machine: d.machine, md: d.md, name: d.name }; }
+  function clone(d) { return { py: d.py, two: d.two, four: d.four, comm: d.comm, bench: d.bench, pickW: d.pickW, pos: d.pos, bar: d.bar, machine: d.machine, md: d.md, name: d.name }; }
   var CURRENT = { two: 6, four: 1, comm: 4, bench: 3, pickW: 1.2, pos: 1, bar: 2, machine: 1, md: 1, name: '현재 안 (좌석 우선)' };
 
   function genDesigns(env, n) {
-    var r = rng(20261016), out = [], seen = {};
-    var c0 = finish(clone(CURRENT), env); out.push(c0); seen[c0.key] = 1;
-    var pick = function (a) { return a[Math.floor(r() * a.length)]; };
+    var R = env.ranges, r = rng(20261016), out = [], seen = {};
+    var c0 = clone(CURRENT); c0.py = Math.round(clampR(env, 'py', env.pyeong));
+    ['two', 'four', 'comm', 'bench', 'pickW', 'bar'].forEach(function (k) { c0[k] = clampR(env, k, c0[k]); });
+    if (!R.pos) c0.pos = 1; if (!R.machine) c0.machine = 1; if (!R.md) c0.md = 0;
+    c0 = finish(c0, env); out.push(c0); seen[c0.key] = 1;
+    var ri = function (k, step) { var a = R[k][0], b = R[k][1]; step = step || 1; var m = Math.floor((b - a) / step + 1e-9); return +(a + Math.floor(r() * (m + 1)) * step).toFixed(2); };
     var guard = 0;
     while (out.length < n && guard++ < 200000) {
       var d = finish({
-        two: pick([0, 1, 2, 3, 4, 5, 6, 7]), four: pick([0, 0, 1, 2, 3]), comm: pick([0, 4, 6, 8]),
-        bench: pick([0, 3, 4]), pickW: pick([1.2, 1.8, 2.4, 3.0, 3.6]), pos: pick([1, 1, 2]),
-        bar: pick([1, 2, 2, 3]), machine: pick([1, 1, 0.85]), md: pick([0, 1])
+        py: ri('py'), two: ri('two'), four: ri('four'), comm: ri('comm', 2), bench: ri('bench'),
+        pickW: ri('pickW', 0.6), pos: R.pos && r() < 0.35 ? 2 : 1, bar: ri('bar'),
+        machine: R.machine && r() < 0.35 ? 0.85 : 1, md: R.md && r() < 0.5 ? 1 : 0
       }, env);
       if (!feasible(d) || seen[d.key]) continue;
       seen[d.key] = 1; out.push(d);
     }
+    var uniq = out.length;
+    for (var i = 1; out.length < n; i++) { var cp = finish(clone(out[i % uniq]), env); cp.dup = true; out.push(cp); } // 범위가 좁으면 반복 채움
     out.forEach(function (d, i) { d.id = i; d.family = Math.floor(i / 20) + 1; d.variant = i % 20 + 1; if (!d.name) d.name = '설계안 #' + String(i).padStart(3, '0'); });
+    out.uniq = uniq;
     return out;
   }
   function describe(d) {
-    var p = [];
+    var p = [d.py + '평'];
     if (d.two) p.push('2인 테이블 ' + d.two); if (d.four) p.push('4인 ' + d.four);
     if (d.comm) p.push('공용 바 ' + d.comm + '석'); if (d.bench) p.push('창가 벤치 ' + d.bench + '석');
     p.push('픽업 바 ' + d.pickW.toFixed(1) + 'm'); p.push('바리스타 ' + d.bar + '명');
@@ -240,7 +264,7 @@ var ENGINE = (function () {
       var rev = q.served * 30 * price * (1 + env.dine * 0.08 * Math.min(1, d.seats / 12));
       var labor = laborHours(d) * 30 * env.wageHour * f.labor;
       var extra = (d.pos === 2 ? 18 : 0) + (d.machine < 1 ? 35 : 0) + (d.md ? -25 : 0); // MD는 굿즈·원두 판매로 +25
-      var fixed = env.rent * f.rent + env.fixed + f.fixed + env.owner + env.loan + extra;
+      var fixed = env.rentPer * d.py * f.rent + env.fixed + f.fixed + env.owner + env.loan + extra;
       var profit = rev * (1 - env.cogs - f.cogs) - labor - fixed;
       cash += profit;
       if (q.peakW > 9) rep *= 0.975; else rep = Math.min(1, rep * 1.01);
@@ -292,24 +316,26 @@ var ENGINE = (function () {
 
   /* ---------- 가게 설계자: 이동 후보 ---------- */
   var MOVES = [
-    { label: '2인 테이블 2개 제거', ok: function (d) { return d.two >= 2; }, ap: function (d) { d.two -= 2; } },
-    { label: '2인 테이블 2개 추가', ok: function () { return true; }, ap: function (d) { d.two += 2; } },
-    { label: '픽업 바 +0.6m 확장', ok: function (d) { return d.pickW < 3.6; }, ap: function (d) { d.pickW = +(d.pickW + 0.6).toFixed(1); } },
-    { label: '픽업 바 -0.6m 축소', ok: function (d) { return d.pickW > 1.2; }, ap: function (d) { d.pickW = +(d.pickW - 0.6).toFixed(1); } },
-    { label: '바리스타 1명 추가', ok: function (d) { return d.bar < 3; }, ap: function (d) { d.bar++; } },
-    { label: '바리스타 1명 감축', ok: function (d) { return d.bar > 1; }, ap: function (d) { d.bar--; } },
-    { label: '키오스크 도입', ok: function (d) { return d.pos === 1; }, ap: function (d) { d.pos = 2; } },
+    { label: '2인 테이블 2개 제거', ok: function (d, e) { return d.two - 2 >= e.ranges.two[0]; }, ap: function (d) { d.two -= 2; } },
+    { label: '2인 테이블 2개 추가', ok: function (d, e) { return d.two + 2 <= e.ranges.two[1]; }, ap: function (d) { d.two += 2; } },
+    { label: '픽업 바 +0.6m 확장', ok: function (d, e) { return d.pickW + 0.6 <= e.ranges.pickW[1] + 1e-9; }, ap: function (d) { d.pickW = +(d.pickW + 0.6).toFixed(1); } },
+    { label: '픽업 바 -0.6m 축소', ok: function (d, e) { return d.pickW - 0.6 >= e.ranges.pickW[0] - 1e-9; }, ap: function (d) { d.pickW = +(d.pickW - 0.6).toFixed(1); } },
+    { label: '바리스타 1명 추가', ok: function (d, e) { return d.bar + 1 <= e.ranges.bar[1]; }, ap: function (d) { d.bar++; } },
+    { label: '바리스타 1명 감축', ok: function (d, e) { return d.bar - 1 >= e.ranges.bar[0]; }, ap: function (d) { d.bar--; } },
+    { label: '키오스크 도입', ok: function (d, e) { return e.ranges.pos && d.pos === 1; }, ap: function (d) { d.pos = 2; } },
     { label: '키오스크 철수', ok: function (d) { return d.pos === 2; }, ap: function (d) { d.pos = 1; } },
-    { label: '3그룹 머신 교체', ok: function (d) { return d.machine === 1; }, ap: function (d) { d.machine = 0.85; } },
-    { label: '4인 테이블 → 공용 바 4석', ok: function (d) { return d.four >= 1; }, ap: function (d) { d.four--; d.comm += 4; } },
-    { label: '창가 벤치 철거', ok: function (d) { return d.bench > 0; }, ap: function (d) { d.bench = 0; } },
+    { label: '3그룹 머신 교체', ok: function (d, e) { return e.ranges.machine && d.machine === 1; }, ap: function (d) { d.machine = 0.85; } },
+    { label: '4인 테이블 → 공용 바 4석', ok: function (d, e) { return d.four - 1 >= e.ranges.four[0] && d.comm + 4 <= e.ranges.comm[1]; }, ap: function (d) { d.four--; d.comm += 4; } },
+    { label: '창가 벤치 철거', ok: function (d, e) { return d.bench > 0 && e.ranges.bench[0] === 0; }, ap: function (d) { d.bench = 0; } },
     { label: '굿즈 진열대 철거', ok: function (d) { return d.md === 1; }, ap: function (d) { d.md = 0; } },
-    { label: '굿즈 진열대 설치', ok: function (d) { return d.md === 0; }, ap: function (d) { d.md = 1; } }
+    { label: '굿즈 진열대 설치', ok: function (d, e) { return e.ranges.md && d.md === 0; }, ap: function (d) { d.md = 1; } },
+    { label: '매장 2평 넓히기', ok: function (d, e) { return d.py + 2 <= e.ranges.py[1]; }, ap: function (d) { d.py += 2; } },
+    { label: '매장 2평 줄이기', ok: function (d, e) { return d.py - 2 >= e.ranges.py[0]; }, ap: function (d) { d.py -= 2; } }
   ];
   function neighbors(d, env) {
     var out = [];
     MOVES.forEach(function (mv) {
-      if (!mv.ok(d)) return;
+      if (!mv.ok(d, env)) return;
       var n = clone(d); mv.ap(n); finish(n, env);
       if (feasible(n)) { n.move = mv.label; out.push(n); }
     });
@@ -413,7 +439,7 @@ var ENGINE = (function () {
     HOURS: HOURS, CRISES: CRISES, FX: FX, DISTRICTS: DISTRICTS, TYPES: TYPES, CURRENT: CURRENT,
     makeEnv: makeEnv, genDesigns: genDesigns, finish: finish, clone: clone, describe: describe, buildCache: buildCache,
     simulate: simulate, sweep: sweep, score: score, improve: improve, memoScore: memoScore,
-    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile, MOVES: MOVES, feasible: feasible
+    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile, MOVES: MOVES, feasible: feasible, DEFAULT_RANGES: DEFAULT_RANGES, normRanges: normRanges
   };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
