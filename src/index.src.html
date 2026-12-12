@@ -79,11 +79,8 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 </header>
 
 <div class="wrap">
- <div class="ctx">
-  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
-  <div class="seg" role="group" aria-label="업종" id="typeSeg">
-   <button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button>
-  </div>
+ <select id="iDist" aria-label="상권" hidden></select>
+
   <select id="iDist" aria-label="상권" hidden></select>
   <span class="sp"></span>
   <button class="mbtn" id="bBest">🏆 AI 추천</button>
@@ -144,6 +141,9 @@ section.pane[hidden]{display:none}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff}
 .stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
+.ovl{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}.ovg{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}.ovr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.ovl .pill,.ovl .seg,.ovl button{box-shadow:0 1px 3px rgba(0,0,0,.05)}.ovl button,.ovl .seg button{min-height:32px;font-size:11px!important;padding:0 10px}.ovl .pill{min-height:34px;font-size:11px}
+@media(max-width:700px){.ovr{max-width:100%;justify-content:flex-start}.ovl{position:static;padding:8px 12px;background:var(--panel)}}
 .info{position:absolute;left:12px;bottom:40px;max-width:330px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .info b{color:var(--org);font-weight:500;display:block}
 .info p{margin:4px 0 0;font:12px/1.45 Inter,"Noto Sans KR",sans-serif;color:var(--mute)}
@@ -183,8 +183,13 @@ section.pane[hidden]{display:none}
    <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ 90° 회전</button><button id="tAdd">+ 테이블 추가</button><button id="tClr">삭제</button><button id="tRst">초기화</button></div>
   </div>
   <div class="stagewrap">
+   <div class="ovl">
+    <div class="ovg"><span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
+     <div class="seg" role="group" aria-label="업종" id="typeSeg"><button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button></div></div>
+    <div class="ovg ovr"><button class="mbtn" id="bBest">🏆 AI 추천</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
+   </div>
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
-   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
+   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요.</p></div>
    <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
@@ -338,6 +343,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
 <script>
 /*ENGINE*/
 </script>

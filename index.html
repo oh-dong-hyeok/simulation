@@ -79,11 +79,8 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 </header>
 
 <div class="wrap">
- <div class="ctx">
-  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
-  <div class="seg" role="group" aria-label="업종" id="typeSeg">
-   <button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button>
-  </div>
+ <select id="iDist" aria-label="상권" hidden></select>
+
   <select id="iDist" aria-label="상권" hidden></select>
   <span class="sp"></span>
   <button class="mbtn" id="bBest">🏆 AI 추천</button>
@@ -144,6 +141,9 @@ section.pane[hidden]{display:none}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff}
 .stagewrap{position:relative;background:#efefec;background-image:linear-gradient(#e4e4df 1px,transparent 1px),linear-gradient(90deg,#e4e4df 1px,transparent 1px);background-size:30px 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #c3d{display:block;width:100%;height:min(60vh,540px);touch-action:none;cursor:grab}
+.ovl{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}.ovg{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}.ovr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.ovl .pill,.ovl .seg,.ovl button{box-shadow:0 1px 3px rgba(0,0,0,.05)}.ovl button,.ovl .seg button{min-height:32px;font-size:11px!important;padding:0 10px}.ovl .pill{min-height:34px;font-size:11px}
+@media(max-width:700px){.ovr{max-width:100%;justify-content:flex-start}.ovl{position:static;padding:8px 12px;background:var(--panel)}}
 .info{position:absolute;left:12px;bottom:40px;max-width:330px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.05)}
 .info b{color:var(--org);font-weight:500;display:block}
 .info p{margin:4px 0 0;font:12px/1.45 Inter,"Noto Sans KR",sans-serif;color:var(--mute)}
@@ -183,8 +183,13 @@ section.pane[hidden]{display:none}
    <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ 90° 회전</button><button id="tAdd">+ 테이블 추가</button><button id="tClr">삭제</button><button id="tRst">초기화</button></div>
   </div>
   <div class="stagewrap">
+   <div class="ovl">
+    <div class="ovg"><span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
+     <div class="seg" role="group" aria-label="업종" id="typeSeg"><button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button></div></div>
+    <div class="ovg ovr"><button class="mbtn" id="bBest">🏆 AI 추천</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
+   </div>
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
-   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
+   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요.</p></div>
    <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
@@ -338,6 +343,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
 <script>
 /* 만 개의 가게 재현판 — 계산 엔진
    - 대기열: Erlang C(M/M/c) + 과부하 시 유체 근사, 대기 길면 이탈(로지스틱)
@@ -1138,50 +1144,82 @@ function resize3d() {
   R.cam.left = -f * a / 2; R.cam.right = f * a / 2; R.cam.top = f / 2; R.cam.bottom = -f / 2; R.cam.updateProjectionMatrix();
 }
 function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: new THREE.Color(c || '#a3a39c') })); m.add(e); return e; }
+function floorText(text, color, size) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = `600 ${size || 34}px "JetBrains Mono", "Noto Sans KR", monospace`;
+  g.font = f; const w = Math.ceil(g.measureText(text).width + 24); cv.width = w; cv.height = 52; g.font = f; g.fillStyle = color || '#8a8a83'; g.textBaseline = 'middle'; g.fillText(text, 12, 27);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 52 * 0.26, 0.26), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+function glow(color, size) {
+  if (!T.glowTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); T.glowTex = new THREE.CanvasTexture(c); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowTex, color: new THREE.Color(color), transparent: true, depthWrite: false, opacity: 0.55 })); s.scale.set(size, size, 1); return s;
+}
 function drawScene() {
   const G = R.group; while (G.children.length) G.remove(G.children[0]);
+  const EDGE = '#a9a9a2', W0 = '#ffffff';
   const box = (w, h, d, x, y, z, c, ec, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(x, y, z); G.add(m); if (ec) edgeOf(m, ec); return m; };
-  box(W3 + 0.7, 0.14, D3 + 0.7, 0, -0.07, 0, '#fbfbfa', '#c9c9c2');
-  // 바닥 격자: 0.5m 타일(옅은 바둑판) + 0.5m 보조선 + 1m 주선
-  for (let i = 0; i < W3 / 0.5; i++) for (let j = 0; j < D3 / 0.5; j++) if ((i + j) % 2 === 0) box(0.5, 0.001, 0.5, -W3 / 2 + 0.25 + i * 0.5, 0.001, -D3 / 2 + 0.25 + j * 0.5, '#e8e8e2');
-  for (let k = 0, x = -W3 / 2; x <= W3 / 2 + 0.01; x += 0.5, k++) box(k % 2 ? 0.012 : 0.022, 0.003, D3, x, 0.003, 0, k % 2 ? '#cdcdc6' : '#acaca4');
-  for (let k = 0, z = -D3 / 2; z <= D3 / 2 + 0.01; z += 0.5, k++) box(W3, 0.003, k % 2 ? 0.012 : 0.022, 0, 0.003, z, k % 2 ? '#cdcdc6' : '#acaca4');
-  box(W3 + 0.1, 1.5, 0.08, 0, 0.75, -D3 / 2 - 0.04, '#f4f4f1', '#c4c4bd');
-  box(0.08, 0.35, D3, -W3 / 2 - 0.04, 0.175, 0, '#f4f4f1', '#c4c4bd');
-  box(0.08, 1.5, D3, W3 / 2 + 0.04, 0.75, 0, '#f4f4f1', '#c4c4bd');
-  box(3.8, 0.2, 0.08, -W3 / 2 + 1.9, 0.1, D3 / 2 + 0.04, '#f4f4f1', '#c4c4bd');
-  for (let i = 0; i < 4; i++) box(0.03, 0.85, 1.0, -W3 / 2 - 0.04, 0.8, -1.65 + i * 1.1, '#cfdce8', '#7f95ab', 0.6);
-  const plant = (x, z) => { box(0.32, 0.3, 0.32, x, 0.15, z, '#ffffff', '#b8b8b1'); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), mat(C.green)); s.position.set(x, 0.5, z); G.add(s); };
-  plant(-W3 / 2 + 0.3, -D3 / 2 + 0.3); plant(W3 / 2 - 0.3, D3 / 2 - 0.3); plant(-W3 / 2 + 0.3, D3 / 2 - 0.3);
-  box(1.1, 0.02, 0.6, ENT.x, 0.012, ENT.z - 0.15, '#fde3d1', C.org);
-  const el = chip('입구', 'plain'); el.position.set(ENT.x - 1.3, 0.2, ENT.z + 0.15); G.add(el);
+  // 바닥판 + 둘레 궤도선
+  box(W3 + 1.2, 0.16, D3 + 1.2, 0, -0.08, 0, '#fbfbfa', '#c3c3bc');
+  const ring = new THREE.EllipseCurve(0, 0, W3 * 0.78, D3 * 0.95, 0, Math.PI * 2).getPoints(120).map(p => new THREE.Vector3(p.x, 0.02, p.y));
+  G.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineBasicMaterial({ color: 0xcfcfc8 })));
+  // 바닥 격자: 0.5m 타일을 살짝 띄워 칸이 보이게
+  const tileG = new THREE.BoxGeometry(0.46, 0.02, 0.46), tileM = mat('#ffffff'), tileE = new THREE.EdgesGeometry(tileG), tileL = new THREE.LineBasicMaterial({ color: new THREE.Color('#d2d2cb') });
+  for (let i = 0; i < Math.round(W3 / 0.5); i++) for (let j = 0; j < Math.round(D3 / 0.5); j++) {
+    const t = new THREE.Mesh(tileG, tileM); t.position.set(-W3 / 2 + 0.25 + i * 0.5, 0.01, -D3 / 2 + 0.25 + j * 0.5); G.add(t);
+    const e = new THREE.LineSegments(tileE, tileL); e.position.copy(t.position); G.add(e);
+  }
+  // 벽 (낮고 흰 벽)
+  box(W3 + 0.12, 1.1, 0.1, 0, 0.55, -D3 / 2 - 0.05, W0, '#b9b9b2');
+  box(0.1, 0.3, D3, -W3 / 2 - 0.05, 0.15, 0, W0, '#b9b9b2');
+  box(0.1, 1.1, D3, W3 / 2 + 0.05, 0.55, 0, W0, '#b9b9b2');
+  box(ENT.x - 0.6 + W3 / 2, 0.22, 0.1, (-W3 / 2 + ENT.x - 0.6) / 2, 0.11, D3 / 2 + 0.05, W0, '#b9b9b2');
+  // 바닥 글자
+  const ft1 = floorText(`바닥판 · ${W3.toFixed(1)}m × ${D3.toFixed(1)}m · ${T.base.py}평`); ft1.position.set(-W3 / 2 - 0.35, 0.002, 0.2); ft1.rotation.z = Math.PI / 2; G.add(ft1);
+  const P0 = pathPts(T.items), cells = Math.round(W3 / 0.5) * Math.round(D3 / 0.5);
+  const ft2 = floorText(`공유 통로 격자 · ${cells}칸`); ft2.position.set(-0.4, 0.03, P0.Q.z + 0.55); G.add(ft2);
+  const ft3 = floorText('▲ 입구', C.org, 40); ft3.position.set(ENT.x, 0.03, ENT.z + 0.4); G.add(ft3);
+  box(1.1, 0.025, 0.6, ENT.x, 0.03, ENT.z - 0.15, '#fde7d6', C.org);
+  // 입구 기둥
+  [-0.75, 0.75].forEach(dx => box(0.12, 1.15, 0.12, ENT.x + dx, 0.575, ENT.z + 0.05, W0, EDGE));
   T.meshes = []; T.allMeshes = [];
   for (const it of T.items) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h, it.d), mat(it.k === 'back' ? '#efefeb' : '#ffffff')); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
-    it.edge = edgeOf(m, it === T.sel || it.k === 'md' ? C.org : '#9f9f98');
+    const m = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h, it.d), mat(W0)); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
+    it.edge = edgeOf(m, it === T.sel || it.k === 'md' ? C.org : EDGE);
     T.allMeshes.push(m); if (!it.fixed) T.meshes.push(m);
-    if (it.k === 'pos') {
+    if (it.k === 'pos') { // 앞면 주황 LED 대기 버퍼 16칸(2줄 × 8)
       T.leds = [];
-      for (let i = 0; i < 16; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.14, 0.02), mat('#f6d6c0')); l.position.set(-0.76 + i * 0.1, 0.15, it.d / 2 + 0.012); m.add(l); T.leds.push(l); }
-      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.05, it.d), mat(C.dead)); top.position.y = it.h / 2 + 0.025; m.add(top);
+      for (let i = 0; i < 16; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.02), mat('#f9dcc8')); l.position.set(-0.7 + (i % 8) * 0.2, 0.22 - Math.floor(i / 8) * 0.17, it.d / 2 + 0.012); m.add(l); T.leds.push(l); }
     }
-    if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.05, it.d), mat(C.dead)); top.position.y = it.h / 2 + 0.025; m.add(top); }
-    if (it.k === 'md') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.d), mat(C.org)); top.position.y = it.h / 2 + 0.03; m.add(top); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.14), mat(i % 2 ? '#2f6e3f' : '#c9883a')); p.position.set(-0.5 + i * 0.25, it.h / 2 + 0.15, 0); m.add(p); } }
+    if (it.k === 'back') { // 남색 LED 메뉴 디스플레이
+      const sc = new THREE.Mesh(new THREE.BoxGeometry(it.w - 0.1, 0.02, it.d - 0.08), mat('#e4e8f0')); sc.position.y = it.h / 2 + 0.01; m.add(sc);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 0.1), mat('#1e3766')); p.position.set(-0.66 + c * 0.19, it.h / 2 + 0.025, -0.13 + r * 0.13); m.add(p); }
+    }
+    if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.04, it.d), mat('#ececE8')); top.position.y = it.h / 2 + 0.02; m.add(top); edgeOf(top, EDGE); }
+    if (it.k === 'md') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.05, it.d), mat(C.org)); top.position.y = it.h / 2 + 0.025; m.add(top); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.13), mat(i % 2 ? '#ffffff' : '#f3c9a8')); p.position.set(-0.5 + i * 0.25, it.h / 2 + 0.14, 0); m.add(p); edgeOf(p, EDGE); } }
     if (it.k === 'two' || it.k === 'four') {
-      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.04, it.d), mat(C.dead)); top.position.y = it.h / 2; m.add(top);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.04, it.d), mat('#f3f3f0')); top.position.y = it.h / 2; m.add(top); edgeOf(top, EDGE);
       const alongX = it.cx ? false : it.w >= it.d;
       for (let s = 0; s < it.seats; s++) {
         const side = s % 2 ? 1 : -1, off = it.seats === 4 ? (s < 2 ? -0.3 : 0.3) : 0;
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), mat('#f4f4f1')); ch.userData.chair = true;
-        ch.position.set(alongX ? off : side * (it.w / 2 + 0.2), 0.21 - it.h / 2, alongX ? side * (it.d / 2 + 0.2) : off); m.add(ch); edgeOf(ch, '#b9b9b2');
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), mat(W0)); ch.userData.chair = true;
+        ch.position.set(alongX ? off : side * (it.w / 2 + 0.2), 0.21 - it.h / 2, alongX ? side * (it.d / 2 + 0.2) : off); m.add(ch); edgeOf(ch, '#bdbdb6');
       }
     }
-    if (it.k === 'bench') { const c = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.08, it.d), mat(C.org)); c.position.y = it.h / 2 + 0.04; m.add(c); }
-    const lab = chip(it.label, it.k === 'md' ? 'dark' : 'light'); lab.position.set(0, it.h / 2 + 0.36, 0); m.add(lab); it.lab = lab;
+    if (it.k === 'bench') { const c = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.06, it.d), mat('#f3f3f0')); c.position.y = it.h / 2 + 0.03; m.add(c); edgeOf(c, EDGE); }
+    const lab = chip(it.label, it.k === 'md' ? 'dark' : 'light'); lab.position.set(0, it.h / 2 + 0.34, 0); m.add(lab); it.lab = lab;
   }
-  const pos = T.items.find(i => i.k === 'pos');
-  for (let b = 0; b < T.base.bar; b++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 18), mat(C.org)); c.position.set(pos.x - 0.55 + b * 0.55, 0.3, -D3 / 2 + 0.05); G.add(c); }
+  // 입구–진열대 간격 표시 (검은 띠)
+  const md = T.items.find(i => i.k === 'md');
+  if (md) { const gap = Math.max(0, Math.hypot(md.x - ENT.x, md.z - ENT.z) - md.w / 2); const st = chip(`입구–진열대 간격 ${gap.toFixed(1)}m`, 'dark'); st.position.set((md.x + ENT.x) / 2, 0.45, (md.z + ENT.z) / 2 + 0.2); G.add(st); }
+  // 바리스타 (빛나는 주황 원뿔)
+  const pos = T.items.find(i => i.k === 'pos'); T.cones = [];
+  for (let b = 0; b < T.base.bar; b++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 24), new THREE.MeshLambertMaterial({ color: new THREE.Color(C.org), emissive: new THREE.Color('#7a2a00') }));
+    c.position.set(pos.x - 0.55 + b * 0.55, 0.3, -D3 / 2 + 0.05); G.add(c); T.cones.push(c);
+    const gw = glow(C.org, 0.9); gw.position.copy(c.position); gw.position.y = 0.35; G.add(gw);
+  }
   T.pickLab = chip('픽업 대기 0명', 'org'); G.add(T.pickLab);
+  T.links = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.55 })); G.add(T.links);
   T.path = new THREE.Group(); G.add(T.path); updatePath();
 }
 function updatePath() {
@@ -1190,7 +1228,7 @@ function updatePath() {
   P.legs.forEach((leg, li) => {
     for (let i = 1; i < leg.length; i++) {
       const a = leg[i - 1], b = leg[i], L = Math.hypot(b.x - a.x, b.z - a.z), ang = -Math.atan2(b.z - a.z, b.x - a.x); if (L < 0.01) continue;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.34, 0.006, 0.34), mat(C.org, li === 2 ? 0.14 : 0.26)); m.position.set((a.x + b.x) / 2, 0.009 + li * 0.001, (a.z + b.z) / 2); m.rotation.y = ang; G.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.34, 0.006, 0.34), mat(C.org, li === 2 ? 0.08 : 0.14)); m.position.set((a.x + b.x) / 2, 0.009 + li * 0.001, (a.z + b.z) / 2); m.rotation.y = ang; G.add(m);
       for (let t = 0.15; t < L; t += 0.32) { const dsh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.04), mat(C.org)); dsh.position.set(a.x + (b.x - a.x) * t / L, 0.015, a.z + (b.z - a.z) * t / L); dsh.rotation.y = ang; G.add(dsh); }
     }
   });
@@ -1288,8 +1326,8 @@ function updateHud(quick) {
 function resetSim() {
   if (!R) return; while (R.agentsG.children.length) R.agentsG.remove(R.agentsG.children[0]);
   Object.assign(T, { agents: [], t: 0, nextArr: 0, posBusy: [], barBusy: [], orders: [], doneLog: [], qLog: [], cumLog: [], inflow: 0, done: 0, waits: [], live: null, lastSample: 0 });
-  T.seats = seatSpots(); T.headG = T.headG || new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10);
-  T.mats = T.mats || { walk: mat('#3a3a37'), wait: mat(C.org), jam: mat('#c43a1f'), out: mat('#c8c8c1'), off: mat('#f6d6c0') };
+  T.seats = seatSpots(); T.headG = T.headG || new THREE.SphereGeometry(0.1, 14, 10);
+  T.mats = T.mats || { walk: new THREE.MeshLambertMaterial({ color: new THREE.Color(C.org), emissive: new THREE.Color('#5a2000') }), wait: new THREE.MeshLambertMaterial({ color: new THREE.Color('#ff8a3d'), emissive: new THREE.Color('#7a3000') }), jam: mat('#c43a1f'), out: mat('#4a4a46'), off: mat('#f9dcc8') };
   ['g1', 'g2'].forEach(id => $(id).innerHTML = '');
 }
 const expo = m => -Math.log(1 - Math.random()) * m;
@@ -1303,7 +1341,7 @@ function stepSim(dt) {
     const qn = T.agents.filter(a => a.st === 'queue' || a.st === 'toQueue').length;
     const expW = qn / d.pos * env.s1 * sp + T.orders.length / d.bar * env.s2 * d.machine * sp * P.svc;
     const a = { mesh: new THREE.Mesh(T.headG, T.mats.walk), x: ENT.x, z: ENT.z + 0.5, path: [], st: 'toQueue', t0: T.t, viaA: true };
-    a.mesh.position.set(a.x, 0.13, a.z); R.agentsG.add(a.mesh); T.agents.push(a);
+    a.mesh.position.set(a.x, 0.16, a.z); R.agentsG.add(a.mesh); T.agents.push(a);
     if (expW > env.patience) { a.st = 'balk'; a.mesh.material = T.mats.out; a.path = [{ x: ENT.x - 0.4, z: ENT.z - 0.6 }, { x: ENT.x, z: ENT.z + 0.7 }]; }
   }
   const queue = T.agents.filter(a => a.st === 'toQueue' || a.st === 'queue');
@@ -1338,9 +1376,15 @@ function stepSim(dt) {
       else if (a.st === 'exit' || a.st === 'balk') { a.path.shift(); if (!a.path.length) a.gone = true; }
       if (a.st === 'queue' || a.st === 'pickWait') a.path = [];
     } else { a.x += dx / L * spd; a.z += dz / L * spd; }
-    a.mesh.position.set(a.x, 0.13, a.z);
+    a.mesh.position.set(a.x, 0.16 + (a.st === 'seated' ? 0.3 : 0), a.z);
   }
   T.agents = T.agents.filter(a => { if (a.gone) { R.agentsG.remove(a.mesh); return false; } return true; });
+  if (T.links && T.cones) {
+    const pts = [], pc = T.items.find(i => i.k === 'pos');
+    T.barBusy.forEach((b, k) => { const c = T.cones[k % T.cones.length]; pts.push(c.position.x, 0.55, c.position.z, b.a.x, 0.16, b.a.z); });
+    T.posBusy.forEach(b => { pts.push(pc.x, 1.0, pc.z, b.a.x, 0.16, b.a.z); });
+    T.links.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); T.links.geometry.computeBoundingSphere();
+  }
   T.doneLog = T.doneLog.filter(t => T.t - t < 600);
   const posq = queue.length, pick = pickers.length, q = posq + pick;
   if (T.t - T.lastSample >= 10) { T.lastSample = T.t; T.qLog.push(q); T.cumLog.push(T.done); if (T.qLog.length > 60) { T.qLog.shift(); T.cumLog.shift(); } drawSpark(); }
@@ -1455,6 +1499,18 @@ function renderDist() {
    <text x="44" y="${h - 4}" font-size="11" fill="${C.mute}">1개월</text><text x="${w - 12}" y="${h - 4}" text-anchor="end" font-size="11" fill="${C.mute}">36개월 · ${won(cum[cum.length - 1])}</text>`;
 }
 $('bBest').onclick = () => showTab('tdist');
+let DL = null; (async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { DL = null; } })();
+$('bExport').onclick = () => {
+  if (!R || !THREE.GLTFExporter) { $('infoT').textContent = '3D 내보내기 모듈을 불러오지 못했어요'; return; }
+  new THREE.GLTFExporter().parse(R.group, async buf => {
+    const name = `만개의가게_${T.which === 'after' ? '제안안' : '기존안'}_${T.base.py}평.glb`, blob = new Blob([buf], { type: 'model/gltf-binary' });
+    try {
+      if (DL) { await DL.save({ filename: name, data: blob }); $('infoT').textContent = '3D 파일을 저장했어요 · ' + name; return; }
+      const u = URL.createObjectURL(blob), lk = document.createElement('a'); lk.href = u; lk.download = name; document.body.appendChild(lk); lk.click(); lk.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      $('infoT').textContent = '3D 파일(.glb)을 내려받았어요 · ' + name;
+    } catch (e) { $('infoT').textContent = '3D 파일 저장이 취소됐어요'; }
+  }, { binary: true });
+};
 
 /* ---------- Pre/Post ---------- */
 function specList(d) {
