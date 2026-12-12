@@ -1817,9 +1817,31 @@ function renderTests() {
 }
 
 /* ---------- Claude 에이전트 대결 ---------- */
-let SAMPLE = null, aiBusy = false;
+let SAMPLE = null, API = null, aiBusy = false;
+/* Claude 호출: claude.ai 안이면 sample, 밖이면 내 서버(api/agent)로 도구 사용 루프를 직접 돌림 */
+async function askClaude(prompt, tools) {
+  if (SAMPLE) return SAMPLE(prompt, { tools, modelTier: 'default', cache: false });
+  if (!API) throw { code: 'not_granted', message: 'Claude를 쓸 수 없어요' };
+  if (API.password && !API.pw) { API.pw = window.prompt ? window.prompt('Claude 에이전트 비밀번호') : ''; }
+  const apiTools = tools.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+  const messages = [{ role: 'user', content: prompt }];
+  for (let step = 0; step < 14; step++) {
+    const r = await fetch('api/agent', { method: 'POST', headers: { 'content-type': 'application/json', ...(API.pw ? { 'x-agent-password': API.pw } : {}) }, body: JSON.stringify({ messages, tools: apiTools }) });
+    const j = await r.json();
+    if (!r.ok) { if (r.status === 401) API.pw = null; throw { code: r.status === 429 ? 'rate_limited' : 'api_error', message: (j.error && (j.error.message || j.error)) || ('HTTP ' + r.status) }; }
+    messages.push({ role: 'assistant', content: j.content });
+    const uses = (j.content || []).filter(c => c.type === 'tool_use');
+    if (j.stop_reason !== 'tool_use' || !uses.length) return { text: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n') };
+    messages.push({ role: 'user', content: uses.map(u => { const t = tools.find(x => x.name === u.name); let out; try { out = JSON.stringify(t ? t.execute(u.input || {}) : { error: '없는 도구' }); } catch (e) { return { type: 'tool_result', tool_use_id: u.id, content: String(e.message || e), is_error: true }; } return { type: 'tool_result', tool_use_id: u.id, content: out }; }) });
+  }
+  return { text: '' };
+}
 (async () => {
   try { SAMPLE = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { SAMPLE = null; }
+  if (!SAMPLE && location.protocol.startsWith('http')) { // claude.ai 밖(예: Vercel)에서는 내 서버 함수로
+    try { const r = await fetch('api/agent', { method: 'GET' }); if (r.ok) { const j = await r.json(); if (j.ok) { API = { password: j.password }; } } } catch (e) { API = null; }
+  }
+  if (API) { $('bClaude').hidden = false; $('aiMsg').textContent = '버튼을 누르면 Claude API가 두 에이전트 역할을 맡아 3라운드를 진행해요.' + (API.password ? ' 처음 한 번 비밀번호를 물어봐요.' : ''); }
   if (SAMPLE) { $('bClaude').hidden = false; $('aiMsg').textContent = '버튼을 누르면 Claude가 두 에이전트 역할을 맡아 3라운드를 진행해요. 처음 한 번은 사용 동의 창이 떠요.'; }
 })();
 function specText(d) {
@@ -1839,7 +1861,7 @@ function applyMoves(d, labels) {
   return { d: cur, applied, skipped };
 }
 async function claudeDuel() {
-  if (!SAMPLE || aiBusy || !S.ref) return;
+  if ((!SAMPLE && !API) || aiBusy || !S.ref) return;
   aiBusy = true; $('bClaude').disabled = true;
   const env = S.env, ref = S.ref, crisisList = E.CRISES.map((c, i) => i ? `${i}: ${c.name}` : null).filter(Boolean).join('\n');
   const moveList = E.MOVES.map(m => '- ' + m.label).join('\n');
@@ -1854,7 +1876,7 @@ async function claudeDuel() {
           const rr = E.simulate(cur, E.compose(cb), env, 7777), beat = ref.some(d => E.simulate(d, E.compose(cb), env, 7777).status !== 'collapsed');
           return { crises: cb, result: rr.status, month: rr.month, cash_10k_won: Math.round(rr.cash), beatable: beat }; } };
       const atkPrompt = `너는 카페 창업 시뮬레이터의 "파산 설계자" 에이전트야. 목표: 아래 가게를 가장 빨리 망하게 하는 위기 조합(1~2개)을 고르는 것.\n규칙: test_crisis 도구로 후보를 직접 시험하고, beatable=true인 조합만 고를 수 있어. 5~10번 정도 시험한 뒤 결정해.\n\n상권: ${E.DISTRICTS.find(x => x.id === env.district).name}, 일 잠재 고객 ${env.D}명, 월 임대료 ${env.rent}만 원\n현재 가게 설계: ${specText(cur)}\n\n위기 목록:\n${crisisList}\n\n마지막 답은 JSON 하나만: {"crises":[번호,...],"reason":"왜 이 조합이 이 가게에 치명적인지 한국어 2문장 이내"}`;
-      const ra = await SAMPLE(atkPrompt, { tools: [atkTool], modelTier: 'default', cache: false });
+      const ra = await askClaude(atkPrompt, [atkTool]);
       const ja = parseJSON(ra.text) || {};
       let cb = [...new Set((ja.crises || []).filter(x => x >= 1 && x <= 19))].slice(0, 2);
       if (!cb.length || !ref.some(d => E.simulate(d, E.compose(cb), env, 7777).status !== 'collapsed')) { const fb = E.attack(cur, env, ref, {}); cb = fb.list; ja.reason = (ja.reason ? ja.reason + ' ' : '') + '(고른 조합이 규칙에 안 맞아 규칙 기반 공격으로 대신했어요)'; }
@@ -1868,7 +1890,7 @@ async function claudeDuel() {
         execute: inp => { const t = applyMoves(cur, inp.moves);
           return { applied: t.applied, skipped: t.skipped, design: specText(t.d), vs_attacks: hist.map(h => ({ crises: h, result: resText(E.simulate(t.d, E.compose(h), env, 7777)) })), score_of_40: Math.floor(E.score(t.d, env)), peak_wait_sec: Math.round(E.simulate(t.d, E.FX[0], env, 1000).peakW * 60) }; } };
       const defPrompt = `너는 카페 창업 시뮬레이터의 "가게 설계자" 에이전트야. 목표: 파산 설계자의 공격을 버티도록 가게 설계를 최대 4수까지 바꾸는 것.\n조건: 평시 피크 대기는 180초 이하로 지켜야 하고(지금보다 나빠지면 안 됨), 위기 20개 점수도 떨어뜨리지 마. try_moves 도구로 여러 조합을 시험해본 뒤 결정해. 바꿀 필요가 없으면 빈 목록을 내.\n\n현재 설계: ${specText(cur)}\n현재 평시 피크 대기: ${Math.round(E.simulate(cur, E.FX[0], env, 1000).peakW * 60)}초, 위기 20개 점수: ${Math.floor(E.score(cur, env))}/40\n지금까지의 공격: ${hist.map(h => h.map(c => E.CRISES[c].name).join(' + ') + ' → ' + resText(E.simulate(cur, E.compose(h), env, 7777))).join(' / ')}\n\n쓸 수 있는 수(라벨 그대로 써):\n${moveList}\n\n마지막 답은 JSON 하나만: {"moves":["라벨",...],"reason":"왜 이렇게 고쳤는지 한국어 2문장 이내"}`;
-      const rd = await SAMPLE(defPrompt, { tools: [defTool], modelTier: 'default', cache: false });
+      const rd = await askClaude(defPrompt, [defTool]);
       const jd = parseJSON(rd.text) || {};
       const t = applyMoves(cur, (jd.moves || []).slice(0, 4));
       const w0 = E.simulate(cur, E.FX[0], env, 1000).peakW, w1 = E.simulate(t.d, E.FX[0], env, 1000).peakW;

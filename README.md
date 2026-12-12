@@ -34,3 +34,18 @@ GitHub Pages(Settings → Pages → Branch: main / root)를 켜면 링크로 공
 - Luo & Stark, 레스토랑 생존분석 (arXiv 1410.8603)
 - 김지연 외, 딥러닝 기반 서울시 행정동별 외식업종 상권 변화 예측 (2024)
 - ScenGE (arXiv 2508.14527)
+
+## Claude 에이전트를 실제 사이트에서 쓰기 (Vercel)
+
+claude.ai 안에서 열면 Claude 에이전트가 바로 동작해요. 다른 주소(내 사이트)에서도 쓰려면 API 키를 숨겨줄 서버 함수 `api/agent.js`가 필요해서 Vercel에 배포해요. GitHub Pages는 서버 함수를 못 돌려요.
+
+1. console.anthropic.com 에서 API 키를 만들고, Billing에서 크레딧 충전·월 사용 한도를 설정해요.
+2. vercel.com 에 GitHub로 로그인 → Add New → Project → 이 저장소 Import → Deploy.
+3. 프로젝트 Settings → Environment Variables 에 추가하고 다시 배포(Redeploy)해요.
+   - `ANTHROPIC_API_KEY` (필수): API 키
+   - `ANTHROPIC_MODEL` (선택): 기본 `claude-sonnet-5-5`
+   - `AGENT_PASSWORD` (선택): 설정하면 대결 버튼을 누를 때 비밀번호를 물어봐요
+   - `DAILY_LIMIT` (선택): IP당 하루 호출 수, 기본 60
+4. 배포된 주소에서 4번 탭 → "Claude 에이전트로 대결하기"를 누르면 돼요.
+
+키는 저장소나 페이지 코드에 절대 넣지 마세요. 페이지는 `api/agent`만 부르고, 키는 서버 함수가 환경변수에서 읽어요.
