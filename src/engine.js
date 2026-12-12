@@ -121,7 +121,7 @@ var ENGINE = (function () {
     if (d.two) p.push('2인 테이블 ' + d.two); if (d.four) p.push('4인 ' + d.four);
     if (d.comm) p.push('공용 바 ' + d.comm + '석'); if (d.bench) p.push('창가 벤치 ' + d.bench + '석');
     p.push('픽업 바 ' + d.pickW.toFixed(1) + 'm'); p.push('바리스타 ' + d.bar + '명');
-    if (d.pos === 2) p.push('키오스크'); if (d.machine < 1) p.push('3그룹 머신'); if (d.md) p.push('MD 진열대');
+    if (d.pos === 2) p.push('키오스크'); if (d.machine < 1) p.push('3그룹 머신'); if (d.md) p.push('굿즈 진열대');
     return p.join(' · ');
   }
 
@@ -303,8 +303,8 @@ var ENGINE = (function () {
     { label: '3그룹 머신 교체', ok: function (d) { return d.machine === 1; }, ap: function (d) { d.machine = 0.85; } },
     { label: '4인 테이블 → 공용 바 4석', ok: function (d) { return d.four >= 1; }, ap: function (d) { d.four--; d.comm += 4; } },
     { label: '창가 벤치 철거', ok: function (d) { return d.bench > 0; }, ap: function (d) { d.bench = 0; } },
-    { label: 'MD 진열대 철거', ok: function (d) { return d.md === 1; }, ap: function (d) { d.md = 0; } },
-    { label: 'MD 진열대 설치', ok: function (d) { return d.md === 0; }, ap: function (d) { d.md = 1; } }
+    { label: '굿즈 진열대 철거', ok: function (d) { return d.md === 1; }, ap: function (d) { d.md = 0; } },
+    { label: '굿즈 진열대 설치', ok: function (d) { return d.md === 0; }, ap: function (d) { d.md = 1; } }
   ];
   function neighbors(d, env) {
     var out = [];

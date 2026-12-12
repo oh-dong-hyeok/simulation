@@ -57,30 +57,29 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 </style>
 <header class="topbar">
  <div class="wrap tb">
-  <div class="brand">REA ·<br>Rehearsal</div>
-  <div class="tsub">3D Spatial Floorplan &amp; 10,000-Store Reverse Engineering</div>
+  <div class="brand">만 개의 가게<br>창업 리허설</div>
+  <div class="tsub">3D 매장 평면도와 가게 1만 개 시뮬레이션</div>
   <nav class="tabs" role="tablist" id="tabs">
-   <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D Orbit &amp; 10K</b>Swarm · 3D 매장</button>
-   <button role="tab" aria-selected="false" data-t="tmx"><b>2. Live 10,000-</b>Store Wafer · 1만 개</button>
-   <button role="tab" aria-selected="false" data-t="tdist"><b>3. District Link</b>&amp; ROI · 상권 비교</button>
-   <button role="tab" aria-selected="false" data-t="trep"><b>4. Pre/Post &amp;</b>D3 Lab · 전후·검증</button>
+   <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D 매장</b>동선 · 대기열</button>
+   <button role="tab" aria-selected="false" data-t="tmx"><b>2. 1만 개 격자</b>생존 · 파산</button>
+   <button role="tab" aria-selected="false" data-t="tdist"><b>3. 상권 비교</b>생존율 · 수익률</button>
+   <button role="tab" aria-selected="false" data-t="trep"><b>4. 전후 비교</b>대결 · 검증</button>
   </nav>
  </div>
 </header>
 
 <div class="wrap">
  <div class="ctx">
-  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">SEONGSU YEONMUJANG-GIL · SPECIALTY CAFE (15PY)</span></span>
+  <span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
   <div class="seg" role="group" aria-label="업종" id="typeSeg">
-   <button data-type="cafe" aria-pressed="true">Cafe</button><button data-type="bakery" aria-pressed="false">Bakery</button><button data-type="popup" aria-pressed="false">Pop-Up</button><button data-type="wine" aria-pressed="false">Wine Bar</button>
+   <button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button>
   </div>
   <select id="iDist" aria-label="상권"></select>
   <span class="sp"></span>
-  <button class="mbtn" id="bBest">🏆 AI BEST 10K</button>
-  <button class="mbtn obtn" id="bSwarm">⚡ 10K SWARM</button>
-  <button class="mbtn" id="bRevolve">⟳ REVOLVE</button>
-  <button class="mbtn" id="bIso">ISO VIEW</button>
-  <button class="mbtn" id="b2d">⊡ 2D</button>
+  <button class="mbtn" id="bBest">🏆 AI 추천</button>
+  <button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button>
+  <button class="mbtn" id="bRevolve">⟳ 자동 회전</button>
+  <button class="mbtn" id="bIso">기본 시점</button>
  </div>
  <details class="cond"><summary>조건 설정 — 평수 · 수요 · 객단가 · 임대료 · 예산 · 원가 · 인건비</summary>
   <form class="ctl" id="ctl">
@@ -115,10 +114,10 @@ section.pane[hidden]{display:none}
 </style>
 <div class="wrap">
  <div class="kpi">
-  <div><small>PARALLEL EXECUTION ENGINE</small><b class="o" id="k1">0 / 10,000</b><span>500 설계 패밀리 × 20 위기</span></div>
-  <div><small>PROPOSED LAYOUT SURVIVAL</small><b class="o" id="k2">–</b><span>제안 설계 · 36개월 생존</span></div>
-  <div><small>BASELINE CHOKE SURVIVAL</small><b id="k3">–</b><span id="k3s">기존 설계</span></div>
-  <div><small>STORES RESCUED BY LAYOUT</small><b class="o" id="k4">–</b><span>파산·한계 → 생존 전환</span></div>
+  <div><small>병렬 계산 엔진</small><b class="o" id="k1">0 / 10,000</b><span>500 설계 패밀리 × 20 위기</span></div>
+  <div><small>제안 설계 생존</small><b class="o" id="k2">–</b><span>제안 설계 · 36개월 생존</span></div>
+  <div><small>기존 설계 생존</small><b id="k3">–</b><span id="k3s">기존 설계</span></div>
+  <div><small>설계로 살린 가게</small><b class="o" id="k4">–</b><span>파산·한계 → 생존 전환</span></div>
  </div>
 </div>
 
@@ -161,33 +160,33 @@ section.pane[hidden]{display:none}
  <h2 class="lead" id="lead3d">좌석을 무리하게 늘리면, 픽업 동선이 엉켜 손님이 떠나요</h2>
  <p class="sub">사진 없이 그린 3D 매장이에요. 드래그로 360° 돌리고, 가구는 끌어서 옮기거나 고른 뒤 회전·추가·삭제할 수 있어요. 가구에 마우스를 올리면 실시간 대기 버퍼와 병목 수치가 나와요.</p>
  <div class="tool2">
-  <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · Baseline</button><button id="bP" aria-pressed="true">P · Proposed</button></div>
+  <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · 기존 안</button><button id="bP" aria-pressed="true">P · 제안 안</button></div>
   <select id="scnSel" aria-label="피크 시나리오"></select>
   <button id="bPlay" class="mbtn">❚❚ 손님 흐름 멈춤</button>
  </div>
  <div class="fp">
   <div class="fph">
-   <div><small id="fpTag">AFTER · Drag Fixtures or Orbit 360°</small><h2 id="fpTitle">Proposed Floorplan (Design A · Express Bar)</h2></div>
-   <span class="badge" id="flow">Flow Clear</span>
+   <div><small id="fpTag">제안 안 · 가구를 끌거나 360° 돌려보세요</small><h2 id="fpTitle">제안 평면도 (설계 A · 픽업 중심)</h2></div>
+   <span class="badge" id="flow">동선 원활</span>
   </div>
   <div class="fpt">
    <div class="chips" id="fixChips" role="group" aria-label="가구 선택"></div>
-   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ Rotate 90°</button><button id="tAdd">+ Add Fixture</button><button id="tClr">Clear</button><button id="tRst">Reset</button></div>
+   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ 90° 회전</button><button id="tAdd">+ 테이블 추가</button><button id="tClr">삭제</button><button id="tRst">초기화</button></div>
   </div>
   <div class="stagewrap">
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
-   <div class="info" id="info"><b id="infoT">STORE FLOORPLAN INTERNALS</b>Left-drag: 360° Orbit · Scroll: Zoom · Drag Furniture: Live Floorplan Edit<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
-   <div class="keys"><span>Drag: 360° Orbit · Drag Fixture: Move · Keys 1-6 Scenarios · P/B Compare · R Rotate</span><span id="keysR"></span></div>
+   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요.</p></div>
+   <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
-  <div class="sbar"><span id="sbL">SCN-01 · Standard Peak</span><span id="sbR">STAFF 2 · DONE 0 · QUEUE 0</span></div>
+  <div class="sbar"><span id="sbL">시나리오 1 · 평시 점심 피크</span><span id="sbR">직원 2명 · 완료 0명 · 대기 0명</span></div>
   <div class="mets">
-   <div class="met"><small>Mean Wait · Queue Curve</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">P90 –</div><svg id="g1"></svg><div class="f"><span id="m1a">Peak Queue: –</span><span id="m1b">Now: – in queue</span></div></div>
-   <div class="met"><small>10m Served · Throughput</small><b id="m2">–</b><span class="d" id="m2d"></span><div class="s" id="m2s">Inflow – · Queue –</div><svg id="g2"></svg><div class="f"><span id="m2a">Conv –</span><span id="m2b">Now: – served</span></div></div>
-   <div class="met"><small>Walk Distance · Segments</small><b id="m3">–</b><span class="d" id="m3d"></span><div class="s" id="m3s">최소 통로 –</div><div class="segbar" id="g3"></div><div class="f"><span id="m3a">POS – · PICK – · OUT –</span></div></div>
+   <div class="met"><small>평균 대기 · 대기열 곡선</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">상위 10% 대기 –</div><svg id="g1"></svg><div class="f"><span id="m1a">최대 대기열 –</span><span id="m1b">현재 대기 –</span></div></div>
+   <div class="met"><small>10분 처리 · 처리량</small><b id="m2">–</b><span class="d" id="m2d"></span><div class="s" id="m2s">유입 – · 이탈 –</div><svg id="g2"></svg><div class="f"><span id="m2a">처리율 –</span><span id="m2b">최근 10분 처리 –</span></div></div>
+   <div class="met"><small>손님 동선 거리 · 구간</small><b id="m3">–</b><span class="d" id="m3d"></span><div class="s" id="m3s">최소 통로 –</div><div class="segbar" id="g3"></div><div class="f"><span id="m3a">주문 – · 픽업 – · 퇴장 –</span></div></div>
   </div>
  </div>
- <p class="sub" style="margin-top:10px;font-size:13px">큰 숫자는 현재 배치를 대기행렬 식으로 계산한 값, 곡선과 Now 값은 같은 조건의 실시간 이산사건 시뮬레이션(30배속)이에요. 상권 수치는 가상 샘플이에요.</p>
+ <p class="sub" style="margin-top:10px;font-size:13px">큰 숫자는 현재 배치를 대기행렬 식으로 계산한 값, 곡선과 ‘현재’ 값은 같은 조건의 실시간 이산사건 시뮬레이션(30배속)이에요. 상권 수치는 가상 샘플이에요.</p>
 </section>
 
 <style>
@@ -220,25 +219,25 @@ section.pane[hidden]{display:none}
 </style>
 <section class="pane wrap" id="tmx" role="tabpanel" hidden>
  <h2 class="lead" id="leadMx">1만 개 가게, 한 칸이 가게 하나예요</h2>
- <p class="sub">세로 5줄씩이 위기 하나(SCN-01~20), 가로가 설계안이에요. 칸을 누르면 그 가게의 36개월 현금 흐름과 망한 이유가 나와요.</p>
+ <p class="sub">세로 5줄씩이 위기 하나(위기 01~20), 가로가 설계안이에요. 칸을 누르면 그 가게의 36개월 현금 흐름과 망한 이유가 나와요.</p>
  <div class="wf">
-  <div class="wfh"><span class="ptag" id="wfTag">● 10,000 / 10,000 PARALLEL RUNS</span><h2>10,000-Scenario Wafer Matrix (100×100 Stores)</h2></div>
-  <p class="wfn" id="wfRun">36-month engine [computed] · run-20261016</p>
+  <div class="wfh"><span class="ptag" id="wfTag">● 10,000 / 10,000 병렬 실행</span><h2>시나리오 1만 개 격자 (가게 100×100)</h2></div>
+  <p class="wfn" id="wfRun">36개월 엔진 계산 중</p>
   <div class="wfh">
-   <div class="seg" role="group" aria-label="보기"><button data-m="after" aria-pressed="true">Proposed (After)</button><button data-m="before" aria-pressed="false">Baseline (Before)</button><button data-m="delta" aria-pressed="false">Rescued Delta (+Saved)</button></div>
-   <span class="pill">500 Families × 20</span>
-   <button class="mbtn obtn" id="bResweep">⚡ Re-Sweep 10,000 Scenarios</button>
+   <div class="seg" role="group" aria-label="보기"><button data-m="after" aria-pressed="true">제안 설계</button><button data-m="before" aria-pressed="false">기존 설계</button><button data-m="delta" aria-pressed="false">살린 가게</button></div>
+   <span class="pill">설계 500개 × 위기 20개</span>
+   <button class="mbtn obtn" id="bResweep">⚡ 1만 개 다시 계산</button>
   </div>
   <div class="mx">
    <div>
-    <div class="mxhead"><span>100×100 WAFER MATRIX · 1 CELL = 1 STORE</span><b id="mxRes">RESCUED BY LAYOUT: –</b></div>
+    <div class="mxhead"><span>100×100 격자 · 한 칸 = 가게 하나</span><b id="mxRes">설계로 살린 가게: –</b></div>
     <div class="mxw"><div class="ylab" id="ylab"></div><canvas id="cmx" width="100" height="100" tabindex="0" aria-label="1만 개 시나리오 격자. 방향키로 이동"></canvas></div>
     <div class="legend" id="legend"></div>
    </div>
    <div class="side" id="side">
-    <div class="chips" role="group" aria-label="필터" id="fltr"><button data-f="all" aria-pressed="true">All 10K</button><button data-f="rescued" aria-pressed="false">★ Rescued</button><button data-f="top" aria-pressed="false">🏆 Top 1%</button><button data-f="choked" aria-pressed="false">⚠ Choked</button></div>
+    <div class="chips" role="group" aria-label="필터" id="fltr"><button data-f="all" aria-pressed="true">전체 1만</button><button data-f="rescued" aria-pressed="false">★ 살린 가게</button><button data-f="top" aria-pressed="false">🏆 상위 1%</button><button data-f="choked" aria-pressed="false">⚠ 병목</button></div>
     <div id="runBox"><p class="sub" style="margin:12px 0 0">칸을 눌러 가게 하나를 열어보세요.</p></div>
-    <div class="jump"><input id="runNo" type="number" min="1" max="10000" placeholder="Run # (1~10000)" aria-label="가게 번호"><button id="runGo" class="mbtn">Jump</button><button id="tour" class="mbtn">▶ Tour 10K</button></div>
+    <div class="jump"><input id="runNo" type="number" min="1" max="10000" placeholder="가게 번호 (1~10000)" aria-label="가게 번호"><button id="runGo" class="mbtn">이동</button><button id="tour" class="mbtn">▶ 자동 둘러보기</button></div>
    </div>
   </div>
  </div>
@@ -265,11 +264,11 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
  <h2 class="lead" id="leadDist">상권과 업종을 바꿔 가며, 살아남을 확률과 투자수익률을 비교해요</h2>
  <p class="sub">상권 데이터(일 잠재 고객·임대료)와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
  <div class="best">
-  <div class="bc" id="bestCard"><small>AI BEST · 계산 중</small><h3>–</h3></div>
-  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36M CUMULATIVE ROI · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
+  <div class="bc" id="bestCard"><small>AI 추천 · 계산 중</small><h3>–</h3></div>
+  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36개월 누적 수익 · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
  </div>
  <div class="grid4 scroll"><table class="dt" id="distTbl"></table></div>
- <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 누적 이익은 대출 상환 전 금액이에요. 회수 시점(BEP)은 누적 이익이 인테리어 투자를 넘는 달이에요.</p>
+ <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 누적 이익은 대출 상환 전 금액이에요. 투자 회수 시점은 누적 이익이 인테리어 투자를 넘는 달이에요.</p>
  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--org);min-height:36px;font:500 13px var(--mono)">+ 내 상권 데이터 붙여넣기</summary>
   <p class="sub" style="margin:8px 0">서울 열린데이터광장·상권분석서비스에서 뽑은 값을 한 줄에 하나씩: 상권 이름, 일 잠재 고객(명), 월 임대료(만 원), 연 폐업률(%)</p>
   <textarea id="csv" aria-label="상권 CSV" style="width:100%;min-height:90px;font:13px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:8px">망원동 포은로, 150, 300, 13</textarea>
@@ -307,7 +306,7 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
  <div class="big" id="bigNums"></div>
  <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
-  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 LLM 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
+  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 AI 언어모델 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
   <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
  <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
  <div class="box"><h3>위기별 생존율 — 기존 vs 제안</h3><p class="sub" style="margin:0">수요 자체가 꺾이는 위기(공사·쇠퇴·경쟁)는 설계로 못 막는 몫이 남아요. 그게 계약을 다시 생각할 신호예요.</p><div class="rows" id="perCrisis"></div></div>
