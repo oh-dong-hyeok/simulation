@@ -65,7 +65,7 @@ async function run() {
     const n = fmt((i + 25) * 20); $('k1').textContent = n + ' / 10,000'; $('wfTag').textContent = `● ${n} / 10,000 병렬 실행`;
     prog(0.02 + 0.13 * (i + 25) / 500, `기존 설계 36개월 엔진 실행… ${n} / 10,000`); await tick(); if (my !== S.run) return;
   }
-  S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.dist = S.tests = null;
+  S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.dist = S.tests = S.rep = S.sen = null; renderRep(); renderSen();
   renderKpi(); drawMatrix();
   const memo = {}, after = new Array(500);
   for (let i = 0; i < 500; i += 10) {
@@ -97,6 +97,8 @@ async function run() {
   S.cliff = rows; renderReport();
   await runDistricts(my); if (my !== S.run) return;
   runTests(); renderReport();
+  await runReplications(my); if (my !== S.run) return;
+  await runSensitivity(my); if (my !== S.run) return;
   prog(1, `완료 · ${E.DISTRICTS.find(x => x.id === env.district).name} ${E.TYPES[env.type].name} ${env.pyeong}평 · 시나리오 1만 개 × 36개월`);
 }
 
@@ -857,7 +859,7 @@ function renderReport() {
   const bar3 = (arr, name) => { const s = count(arr, 'survived'), m = count(arr, 'marginal'), c = count(arr, 'collapsed');
     return `<div class="row"><span>${name}</span><div class="stack3"><i style="width:${s / 100}%;background:${C.org}"></i><i style="width:${m / 100}%;background:${C.pale}"></i><i style="width:${c / 100}%;background:${C.dead}"></i></div><span class="v">${pct(s, 10000)} 생존</span></div>`; };
   $('stack').innerHTML = bar3(b, '기존 설계') + (a ? bar3(a, '제안 설계') : '') + `<div class="legend"><span><i style="background:${C.org}"></i>생존</span><span><i style="background:${C.pale}"></i>한계</span><span><i style="background:${C.dead}"></i>파산</span></div>`;
-  renderCliff(); renderTests();
+  renderCliff(); renderTests(); renderRep(); renderSen();
 }
 function renderCliff() {
   const rows = S.cliff, svg = $('cliffSvg');
@@ -891,6 +893,82 @@ function renderCliff() {
     dd ? `점심 피크에는 바리스타 ${dd.bar}명, 픽업 바 ${dd.pickW.toFixed(1)}m 이상을 확보하세요.` : '',
     '공사·상권 쇠퇴·경쟁점 입점은 설계로 막기 어려운 위기예요. 구청 공사 계획과 인근 임대 공실을 계약 전에 확인하세요.'
   ].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+}
+
+/* ---------- 반복 실행과 신뢰구간 ---------- */
+const T95 = { 9: 2.262, 29: 2.045 };
+function ci(arr) { const n = arr.length, m = arr.reduce((s, v) => s + v, 0) / n, sd = Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1)), hw = (T95[n - 1] || 1.96) * sd / Math.sqrt(n); return { m, lo: m - hw, hi: m + hw, sd, n }; }
+async function runReplications(my) {
+  const env = S.env, R0 = 30, RW = 10, rep = {};
+  // ① 대표 설계 두 개: 위기 20개 × 반복 30번
+  const one = d => { const pr = []; for (let r = 0; r < R0; r++) { let s = 0, cash = 0; for (let c = 0; c < 20; c++) { const x = E.simulate(d, E.FX[c], env, 1000 + c + 7919 * (r + 1)); if (x.status === 'survived') s++; cash += x.cash; } pr.push({ p: s / 20, cash: cash / 20 }); } return { p: ci(pr.map(x => x.p)), cash: ci(pr.map(x => x.cash)) }; };
+  prog(0.985, '반복 실행 30번으로 신뢰구간 계산 중…'); await tick();
+  rep.base = one(S.designs[0]); rep.prop = one(S.duel.design); await tick(); if (my !== S.run) return;
+  // ② 1만 개 전체: 기존·제안 각각 10번 다시 돌리기
+  const wb = [], wa = [];
+  for (let r = 0; r < RW; r++) {
+    let sb = 0, sa = 0;
+    for (let i = 0; i < 500; i++) for (let c = 0; c < 20; c++) { const seed = 1000 + c + 104729 * (r + 1); if (E.simulate(S.designs[i], E.FX[c], env, seed).status === 'survived') sb++; if (E.simulate(S.after[i], E.FX[c], env, seed).status === 'survived') sa++; }
+    wb.push(sb / 100); wa.push(sa / 100);
+    prog(0.985 + 0.007 * (r + 1) / RW, `1만 개 전체 반복 실행 ${r + 1} / ${RW}`); await tick(); if (my !== S.run) return;
+  }
+  rep.wb = ci(wb); rep.wa = ci(wa); S.rep = rep; renderRep();
+}
+function renderRep() {
+  const r = S.rep; if (!r) { $('repTbl').innerHTML = '<tr><td>계산 중…</td></tr>'; $('repNote').textContent = ''; $('k2s').textContent = '제안 설계 · 36개월 생존'; return; }
+  const p = x => `${(x.m * 100).toFixed(1)}%`, band = x => `${(Math.max(0, x.lo) * 100).toFixed(1)} ~ ${(Math.min(1, x.hi) * 100).toFixed(1)}%`, bandPct = x => `${Math.max(0, x.lo).toFixed(1)} ~ ${Math.min(100, x.hi).toFixed(1)}%`;
+  $('repTbl').innerHTML = `<tr><th>대상</th><th>반복</th><th>생존 확률 평균</th><th>95% 신뢰구간</th><th>36개월 평균 누적 현금</th></tr>
+   <tr><td>기존 안 (좌석 우선)</td><td>30번 × 위기 20</td><td>${p(r.base.p)}</td><td>${band(r.base.p)}</td><td>${won(r.base.cash.m)} (±${fmt((r.base.cash.hi - r.base.cash.m))}만)</td></tr>
+   <tr><td>제안 안</td><td>30번 × 위기 20</td><td style="color:var(--org)">${p(r.prop.p)}</td><td style="color:var(--org)">${band(r.prop.p)}</td><td>${won(r.prop.cash.m)} (±${fmt((r.prop.cash.hi - r.prop.cash.m))}만)</td></tr>
+   <tr><td>1만 개 전체 · 기존 설계</td><td>10번 × 1만 개</td><td>${r.wb.m.toFixed(1)}%</td><td>${bandPct(r.wb)}</td><td>–</td></tr>
+   <tr><td>1만 개 전체 · 제안 설계</td><td>10번 × 1만 개</td><td style="color:var(--org)">${r.wa.m.toFixed(1)}%</td><td style="color:var(--org)">${bandPct(r.wa)}</td><td>–</td></tr>`;
+  const overlap = r.base.p.hi >= r.prop.p.lo, k2v = count(S.afterRes, 'survived') / 100, bias = k2v > r.wa.hi;
+  $('repNote').textContent = (overlap ? '두 대표 설계의 신뢰구간이 겹쳐서, 이 차이는 우연일 수 있어요. ' : '두 대표 설계의 신뢰구간이 겹치지 않아서, 제안 안이 더 잘 버틴다는 결과는 우연이 아니라고 볼 수 있어요. ') + `1만 개 전체 생존율은 반복해도 ±${((r.wa.hi - r.wa.m)).toFixed(1)}%p 안에서만 움직여요.${bias ? ` 처음 계산한 제안 설계 생존율(${k2v.toFixed(1)}%)이 이 신뢰구간보다 높은 건, 가게 설계자가 같은 난수로 설계를 고르다 보니 그 난수에 유리한 설계를 고른 효과(최적화 편향)예요. 새 난수로 다시 잰 ${r.wa.m.toFixed(1)}%가 더 믿을 만한 값이에요.` : ''} 신뢰구간은 난수(운)에 따른 흔들림만 반영해요. 가정값 자체가 틀렸을 때의 오차는 아래 민감도 분석에서 봐요.`;
+  $('repT').textContent = `반복 실행과 95% 신뢰구간 — 제안 안 ${p(r.prop.p)} (${band(r.prop.p)})`;
+  $('k2s').textContent = `95% 신뢰구간 ${bandPct(r.wa)} · 10번 반복`;
+}
+
+/* ---------- 민감도 분석 ---------- */
+const SEN_VARS = [['D', '일 잠재 고객'], ['price', '객단가'], ['rent', '임대료'], ['cogs', '원가율'], ['s2', '제조 시간'], ['wage', '시급']];
+async function runSensitivity(my) {
+  const env = S.env, out = [];
+  const evalEnv = (e2, rebuild, baseBest) => {
+    let surv = 0; const per = new Array(500).fill(0), cash = new Array(500).fill(0);
+    for (let i = 0; i < 500; i++) {
+      let d = S.after[i], keep = d.cacheEnv;
+      if (rebuild) d = E.finish(E.clone(d), e2); else d.cacheEnv = e2;
+      for (let c = 0; c < 20; c++) { const x = E.simulate(d, E.FX[c], e2, 1000 + c); if (x.status === 'survived') { surv++; per[i]++; } cash[i] += x.cash; }
+      if (!rebuild) S.after[i].cacheEnv = keep;
+    }
+    let best = 0; for (let i = 1; i < 500; i++) if (per[i] > per[best] || (per[i] === per[best] && cash[i] > cash[best])) best = i;
+    return { surv: surv / 100, best, flip: baseBest != null && per[best] - per[baseBest] >= 2 };
+  };
+  prog(0.993, '민감도 분석 중…'); await tick();
+  const base = evalEnv(env, false);
+  for (const [k, nm] of SEN_VARS) {
+    const res = [];
+    for (const f of [0.8, 1.2]) {
+      const o = k === 'D' ? { D: env.D * f } : k === 'price' ? { price: env.price * 10000 * f } : k === 'rent' ? { rent: env.rent * f } : k === 'cogs' ? { cogs: env.cogs * f } : k === 'wage' ? { wage: env.wage * f } : { s2Mul: f };
+      res.push(evalEnv(envLike(env, o), k === 's2', base.best));
+    }
+    out.push({ k, nm, lo: res[0], hi: res[1] });
+    prog(0.993 + 0.007 * out.length / SEN_VARS.length, `민감도 분석 — ${nm}`); await tick(); if (my !== S.run) return;
+  }
+  out.sort((x, y) => Math.max(Math.abs(y.lo.surv - base.surv), Math.abs(y.hi.surv - base.surv)) - Math.max(Math.abs(x.lo.surv - base.surv), Math.abs(x.hi.surv - base.surv)));
+  S.sen = { base, rows: out }; renderSen();
+}
+function renderSen() {
+  const s = S.sen; if (!s) { $('tornado').innerHTML = '<p class="sub" style="margin:0">계산 중…</p>'; $('senNote').textContent = ''; return; }
+  const b = s.base.surv, mx = Math.max(1, ...s.rows.flatMap(r => [Math.abs(r.lo.surv - b), Math.abs(r.hi.surv - b)]));
+  const bar = (dv, side) => { const w = Math.abs(dv) / mx * 100, col = dv < 0 ? C.dead : C.org; return `<div class="${side}"><i style="width:${w}%;background:${col}"></i></div>`; };
+  const cell = x => `${x.surv.toFixed(1)}%${x.flip ? ' · 1위 바뀜' : ''}`;
+  $('tornado').innerHTML = `<div class="tor-h"><span>가정 (−20% / +20%)</span><span style="text-align:right">생존율 감소 ◀</span><span>▶ 생존율 증가</span><span>−20% → +20%</span></div>` +
+    s.rows.map(r => { const dl = r.lo.surv - b, dh = r.hi.surv - b, neg = Math.min(dl, dh), pos = Math.max(dl, dh);
+      return `<div class="tor"><span>${esc(r.nm)}</span>${bar(Math.min(0, neg), 'l')}${bar(Math.max(0, pos), 'r')}<span class="v">${cell(r.lo)}<br>${cell(r.hi)}</span></div>`; }).join('');
+  const top = s.rows[0], flips = s.rows.filter(r => r.lo.flip || r.hi.flip).map(r => r.nm);
+  $('senNote').textContent = `기준 생존율 ${b.toFixed(1)}%. 가장 민감한 가정은 '${top.nm}'로, ±20% 바뀌면 생존율이 ${top.lo.surv.toFixed(1)}% ~ ${top.hi.surv.toFixed(1)}% 사이로 움직여요. ` +
+    (flips.length ? `${flips.join(', ')}이(가) 20% 바뀌면 지금의 1위 설계가 위기 2개 이상 더 무너져서 다른 설계가 앞서요. 이 가정들은 계약 전에 꼭 실제 값으로 확인하세요.` : '어느 가정을 20% 바꿔도 지금의 1위 설계가 크게 밀리지 않아요. 설계 결론은 가정 오차에 강한 편이에요.') + ' 생존율 숫자 자체는 가정에 따라 크게 흔들리니, 절대값보다 설계 간 비교로 읽으세요.';
+  $('senT').textContent = `민감도 분석 — 가장 민감한 가정: ${top.nm}`;
 }
 
 /* ---------- 검증 16개 ---------- */

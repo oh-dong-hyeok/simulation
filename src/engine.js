@@ -82,6 +82,7 @@ var ENGINE = (function () {
     e.rentPer = e.rent / 15; // 상권 임대료는 15평 기준 → 평당 임대료
     e.ranges = normRanges(o.ranges);
     e.wageHour = e.wage * 1.35 / 10000;
+    if (o.s2Mul) e.s2 *= o.s2Mul; // 민감도 분석용: 제조 시간 배율
     return e;
   }
 
