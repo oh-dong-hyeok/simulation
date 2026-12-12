@@ -65,7 +65,7 @@ async function run() {
     const n = fmt((i + 25) * 20); $('k1').textContent = n + ' / 10,000'; $('wfTag').textContent = `● ${n} / 10,000 병렬 실행`;
     prog(0.02 + 0.13 * (i + 25) / 500, `기존 설계 36개월 엔진 실행… ${n} / 10,000`); await tick(); if (my !== S.run) return;
   }
-  S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.dist = S.tests = S.rep = S.sen = null; renderRep(); renderSen();
+  S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.tests = S.sen = null; renderSen();
   renderKpi(); drawMatrix();
   const memo = {}, after = new Array(500);
   for (let i = 0; i < 500; i += 10) {
@@ -102,9 +102,7 @@ async function run() {
     prog(0.75 + 0.12 * (D - lo) / (hi - lo), `임계점 찾는 중… 일 잠재 고객 ${D}명`); await tick(); if (my !== S.run) return;
   }
   S.cliff = rows; renderReport();
-  await runDistricts(my); if (my !== S.run) return;
   runTests(); renderReport();
-  await runReplications(my); if (my !== S.run) return;
   await runSensitivity(my); if (my !== S.run) return;
   prog(1, `완료 · ${E.DISTRICTS.find(x => x.id === env.district).name} ${E.TYPES[env.type].name} ${env.pyeong}평 · 시나리오 1만 개 × 36개월`);
 }
@@ -126,7 +124,7 @@ function renderKpi() {
 function showTab(t) {
   for (const x of $('tabs').querySelectorAll('button')) x.setAttribute('aria-selected', x.dataset.t === t);
   for (const p of document.querySelectorAll('section.pane')) p.hidden = p.id !== t;
-  if (t === 't3d') resize3d(); if (t === 'tmx') drawMatrix(); if (t === 'trep') renderReport(); if (t === 'tdist') renderDist();
+  if (t === 't3d') resize3d(); if (t === 'tmx') drawMatrix(); if (t === 'trep') renderReport();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showTab(b.dataset.t); });
 
@@ -245,6 +243,14 @@ function layout(d) {
   if (d.md) add({ k: 'md', label: '원두·굿즈 진열대', x: 0.9, z: 1.85, w: 1.3, d: 0.45, h: 1.0 });
   if (d.bench) add({ k: 'bench', label: '창가 대기 벤치', x: -W3 / 2 + 0.3, z: 0, w: 0.45, d: d.bench * 0.55, h: 0.45, seats: d.bench });
   if (d.comm) add({ k: 'comm', label: '공용 바', x: -W3 / 2 + 0.6 + d.comm * 0.3, z: D3 / 2 - 0.3, w: d.comm * 0.6, d: 0.45, h: 1.0, seats: d.comm });
+  // 카페 소품(고정, 손님이 지나갈 수 없음): 테이블은 이것들을 피해서 놓임
+  const pos0 = it[0], pk0 = it[1], deco = (k, label, x, z, w, dd, h) => add({ k, label, x, z, w, d: dd, h, fixed: true, deco: true });
+  deco('case', '디저트 쇼케이스', pos0.x + pos0.w / 2 + 0.75, -D3 / 2 + 0.35, 1.2, 0.6, 1.15);
+  deco('self', '셀프바·퇴식대', W3 / 2 - 0.3, pk0.z + pk0.d / 2 + 0.95, 0.5, 1.0, 0.95);
+  deco('plant', '화분', ENT.x - 1.35, D3 / 2 - 0.35, 0.45, 0.45, 1.3);
+  deco('plant', '화분', W3 / 2 - 0.3, D3 / 2 - 0.35, 0.45, 0.45, 1.3);
+  deco('plant', '화분', -W3 / 2 + 0.3, -D3 / 2 + 1.1, 0.45, 0.45, 1.3);
+  deco('plant', '화분', -W3 / 2 + 0.3, D3 / 2 - 0.35, 0.45, 0.45, 1.3);
   // 동선(입구→주문→픽업→입구)을 피해서 테이블 배치, 자리가 없으면 동선 위에라도 놓음(=좌석 과다)
   const P = pathPts(it), segs = P.segs;
   const pathD = r => { let m = 9; for (const [a, b] of segs) for (let t = 0; t <= 1; t += 0.04) m = Math.min(m, rectDist({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, r)); return m; };
@@ -404,7 +410,30 @@ function drawScene() {
   // 입구 기둥
   [-0.75, 0.75].forEach(dx => box(0.12, 1.15, 0.12, ENT.x + dx, 0.575, ENT.z + 0.05, W0, EDGE));
   T.meshes = []; T.allMeshes = [];
+  const PL = '#8fa98a', PL2 = '#a9bfa3', WOOD = '#d8c3a5';
   for (const it of T.items) {
+    if (it.deco) { // 소품: 장식용 모델 (선택·드래그 대상 아님)
+      const g = new THREE.Group(); g.position.set(it.x, 0, it.z); G.add(g); it.mesh = g;
+      const part = (geom, c, x, y, z, ec, o) => { const m = new THREE.Mesh(geom, mat(c, o)); m.position.set(x, y, z); g.add(m); if (ec) edgeOf(m, ec); return m; };
+      if (it.k === 'case') {
+        part(rbox(it.w, 0.8, it.d), W0, 0, 0.4, 0, EDGE);
+        part(new THREE.BoxGeometry(it.w - 0.06, 0.34, it.d - 0.06), '#dfeef2', 0, 0.97, 0, '#b8c9ce', 0.35);
+        part(new THREE.BoxGeometry(it.w - 0.1, 0.02, it.d - 0.1), '#f4f1ec', 0, 0.81, 0);
+        for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 20), mat(i % 3 === 0 ? '#e8b48c' : i % 3 === 1 ? '#f3d7b6' : '#c98b5e')); c.position.set(-0.42 + (i % 3) * 0.42, 0.85, i < 3 ? -0.12 : 0.12); g.add(c); }
+        part(new THREE.BoxGeometry(it.w - 0.1, 0.03, 0.02), C.org, 0, 0.7, it.d / 2 + 0.01);
+      } else if (it.k === 'self') {
+        part(rbox(it.w, it.h - 0.05, it.d), W0, 0, (it.h - 0.05) / 2, 0, EDGE);
+        part(new THREE.BoxGeometry(it.w + 0.04, 0.05, it.d + 0.04), WOOD, 0, it.h - 0.025, 0, '#bfa888');
+        part(new THREE.BoxGeometry(0.03, 0.22, 0.34), '#3a3a38', -it.w / 2 - 0.005, 0.6, -0.25);
+        [[-0.1, 0.15, '#ffffff'], [0.1, 0.15, '#f3c9a8'], [0, 0.32, '#ffffff']].forEach(([x, z, c]) => part(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 16), c, x, it.h + 0.08, z, EDGE));
+        part(new THREE.BoxGeometry(0.26, 0.04, 0.3), '#efefec', 0, it.h + 0.02, -0.25, EDGE);
+      } else if (it.k === 'plant') {
+        part(new THREE.CylinderGeometry(0.2, 0.15, 0.42, 24), '#ece6dd', 0, 0.21, 0, '#c9bfb2');
+        part(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), '#7d6a55', 0, 0.62, 0);
+        [[0, 0.95, 0, 0.27, PL], [0.13, 0.82, 0.08, 0.2, PL2], [-0.12, 0.86, -0.06, 0.21, PL2], [0.02, 1.13, -0.04, 0.17, PL]].forEach(([x, y, z, r, c]) => { const f = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(c)); f.position.set(x, y, z); f.scale.y = 0.85; g.add(f); });
+      }
+      shade(g); continue;
+    }
     const m = new THREE.Mesh(rbox(it.w, it.h, it.d), mat(W0)); m.position.set(it.x, it.h / 2, it.z); m.userData.it = it; G.add(m); it.mesh = m;
     it.edge = edgeOf(m, it === T.sel || it.k === 'md' ? C.org : EDGE);
     T.allMeshes.push(m); if (!it.fixed) T.meshes.push(m);
@@ -416,12 +445,21 @@ function drawScene() {
       const sc = new THREE.Mesh(new THREE.BoxGeometry(it.w - 0.1, 0.02, it.d - 0.08), mat('#e4e8f0')); sc.position.y = it.h / 2 + 0.01; m.add(sc);
       for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 0.1), mat('#1e3766')); p.position.set(-0.66 + c * 0.19, it.h / 2 + 0.025, -0.13 + r * 0.13); m.add(p); }
     }
-    if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.04, it.d), mat('#ececE8')); top.position.y = it.h / 2 + 0.02; m.add(top); edgeOf(top, EDGE); }
+    if (it.k === 'pick') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w + 0.02, 0.04, it.d), mat('#ececE8')); top.position.y = it.h / 2 + 0.02; m.add(top); edgeOf(top, EDGE);
+      const zm = -it.d / 2 + 0.55, mc = new THREE.Mesh(rbox(0.5, 0.42, 0.75), mat('#d7d9db')); mc.position.set(0.02, it.h / 2 + 0.25, zm); m.add(mc); edgeOf(mc, '#9fa3a6'); // 에스프레소 머신
+      for (let gI = -1; gI <= 1; gI++) { const gh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 14), mat('#5b5f63')); gh.position.set(-0.27, it.h / 2 + 0.16, zm + gI * 0.22); m.add(gh); }
+      const cup = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.7), mat('#bfc3c6')); cup.position.set(0.02, it.h / 2 + 0.49, zm); m.add(cup);
+      const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.34, 18), mat('#4a4d50')); gr.position.set(0.05, it.h / 2 + 0.21, zm + 0.62); m.add(gr); // 그라인더
+      const hop = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.16, 18), mat('#e9dcc9', 0.8)); hop.position.set(0.05, it.h / 2 + 0.46, zm + 0.62); m.add(hop); }
     if (it.k === 'md') { const top = new THREE.Mesh(new THREE.BoxGeometry(it.w, 0.05, it.d), mat(C.org)); top.position.y = it.h / 2 + 0.025; m.add(top); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.13), mat(i % 2 ? '#ffffff' : '#f3c9a8')); p.position.set(-0.5 + i * 0.25, it.h / 2 + 0.14, 0); m.add(p); edgeOf(p, EDGE); } }
     if (it.k === 'two' || it.k === 'four') { // 상판 + 다리 기둥(본체 상자는 선택용으로 투명)
       m.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }); m.userData.ghost = true; m.remove(it.edge); it.edge = null;
       const top = new THREE.Mesh(rbox(it.w, 0.05, it.d), mat('#ffffff')); top.position.y = it.h / 2 - 0.025; m.add(top); it.edge = edgeOf(top, it === T.sel ? C.org : EDGE);
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, it.h - 0.05, 16), mat('#f1f1ee')); leg.position.y = -0.025; m.add(leg);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), mat('#8a8a84')); cord.position.y = 1.72; m.add(cord); // 펜던트 조명
+      const shadeM = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.16, 28, 1, true), new THREE.MeshStandardMaterial({ color: new THREE.Color('#f4efe6'), roughness: 0.6, side: THREE.DoubleSide })); shadeM.position.y = 1.38; m.add(shadeM);
+      const bulb = glow('#ffd9a8', 0.5); bulb.position.y = 1.3; m.add(bulb);
+      const cupT = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.08, 14), mat('#ffffff')); cupT.position.set(0.12, it.h / 2 + 0.04, 0.05); m.add(cupT); edgeOf(cupT, '#c9c9c2');
       const alongX = it.cx ? false : it.w >= it.d;
       for (let s = 0; s < it.seats; s++) {
         const side = s % 2 ? 1 : -1, off = it.seats === 4 ? (s < 2 ? -0.3 : 0.3) : 0;
@@ -768,65 +806,20 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'r' || e.key === 'R') $('tRot').click();
 });
 
-/* ---------- District Link & ROI ---------- */
-async function runDistricts(my) {
-  const out = [], base = S.env, types = Object.keys(E.TYPES);
-  for (const dist of E.DISTRICTS) {
-    for (const ty of types) {
-      const t = E.TYPES[ty];
-      const env = E.makeEnv({ ranges: base.ranges, district: dist.id, type: ty, pyeong: base.pyeong, D: Math.round(dist.D * DMUL[ty]), rent: dist.rent, price: t.price, cogs: t.cogs, cash0: base.cash0, wage: base.wage, owner: base.owner, loan: base.loan, fixed: base.fixed });
-      env.inv = base.inv;
-      const ds = E.genDesigns(env, 100); let surv = 0, best = null, bestS = -1; const rois = [];
-      for (const d of ds) {
-        let s = 0, roi = 0, bep = -1, cum = null;
-        for (let c = 0; c < 20; c++) {
-          const r = E.simulate(d, E.FX[c], env, 1000 + c, c === 0);
-          if (r.status === 'survived') { s++; surv++; }
-          if (c === 0) { let acc = -env.inv; cum = r.profits.map(p => (acc += p + env.loan)); bep = cum.findIndex(v => v >= 0); roi = cum[cum.length - 1] / (env.inv + env.cash0); }
-        }
-        rois.push(roi);
-        const sc = s + Math.max(-1, Math.min(1, roi)) * 0.5;
-        if (sc > bestS) { bestS = sc; best = { d, s, roi, bep, cum }; }
-      }
-      rois.sort((a, b) => a - b);
-      out.push({ dist, ty, surv: surv / 2000, roi: rois[50], best });
-    }
-    prog(0.88 + 0.1 * (E.DISTRICTS.indexOf(dist) + 1) / E.DISTRICTS.length, `상권 비교 계산 중 — ${dist.name}`);
-    await tick(); if (my !== S.run) return;
-  }
-  S.dist = out; renderDist();
+/* 화면 채우기: 3D 매장만 화면 가득 */
+function setFull(on) {
+  const fp = $('c3d').closest('.fp'); fp.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
+  $('bFull').textContent = on ? '✕ 원래 크기' : '⛶ 화면 채우기'; $('bFull').setAttribute('aria-pressed', on);
+  requestAnimationFrame(() => { if (R) R.fitSC = null; resize3d(); });
 }
-function renderDist() {
-  const D = S.dist; if (!D) { $('bestCard').innerHTML = '<small>AI 추천 · 계산 중</small><h3>상권 비교를 돌리는 중이에요</h3>'; return; }
-  const types = Object.keys(E.TYPES), cur = $('iDist').value;
-  const head = `<tr><th>상권</th>${types.map(t => `<th>${E.TYPES[t].name}</th>`).join('')}</tr>`;
-  const body = E.DISTRICTS.map(dist => `<tr><td>${esc(dist.name)}${dist.id === cur ? ' <span style="color:var(--org)">●</span>' : ''}<br><span style="color:var(--mute);font-size:11px">일 ${dist.D}명 · 임대료 ${dist.rent}만</span></td>${types.map(t => {
-    const r = D.find(x => x.dist.id === dist.id && x.ty === t); if (!r) return '<td>다시 돌리면 계산</td>';
-    return `<td>생존 ${(r.surv * 100).toFixed(0)}%<br><span style="color:${r.roi >= 0 ? 'var(--org)' : 'var(--mute)'}">수익률 ${(r.roi * 100).toFixed(0)}%</span><span class="cellb" style="width:${(r.surv * 100).toFixed(0)}%;opacity:${0.35 + r.surv * 0.65}"></span></td>`;
-  }).join('')}</tr>`).join('');
-  $('distTbl').innerHTML = head + body;
-  const mine = D.filter(x => x.dist.id === cur).sort((a, b) => (b.surv + b.best.roi * 0.3) - (a.surv + a.best.roi * 0.3));
-  const top = mine[0]; if (!top) { $('bestCard').innerHTML = '<small>AI 추천</small><h3>이 상권은 다시 돌리면 계산돼요</h3>'; return; }
-  const b = top.best, dn = b.d.id === 0 ? '좌석 우선 안' : '설계안 #' + String(b.d.id).padStart(3, '0');
-  $('bestCard').innerHTML = `<small>🏆 AI 추천 · ${esc(top.dist.name)} · 예산 ${fmt(S.env.inv + S.env.cash0)}만 원</small><h3>${esc(E.TYPES[top.ty].name)} — ${esc(dn)}</h3>
-   <p style="margin:0;color:var(--mute);font-size:14px">${esc(E.describe(b.d))}</p>
-   <div class="n"><div><b>${(b.s / 20 * 100).toFixed(0)}%</b><span>위기 20개 생존</span></div><div><b style="color:var(--org)">${(b.roi * 100).toFixed(0)}%</b><span>36개월 수익률</span></div><div><b>${b.bep >= 0 ? b.bep + 1 + '개월' : '36개월+'}</b><span>투자 회수 시점</span></div></div>
-   <p style="margin:0 0 10px;font-size:14px">이 상권 2위: ${mine[1] ? esc(E.TYPES[mine[1].ty].name) + ' (생존 ' + (mine[1].surv * 100).toFixed(0) + '%, 수익률 ' + (mine[1].roi * 100).toFixed(0) + '%)' : '–'}</p>
-   <button class="obtn mbtn" id="applyBest">이 업종으로 1만 개 돌리기</button>`;
-  $('applyBest').onclick = () => { setType(top.ty); showTab('t3d'); run(); };
-  $('leadDist').textContent = `${top.dist.name}에서는 ${E.TYPES[top.ty].name}가 가장 잘 버텨요 — 위기 20개 생존 ${(b.s / 20 * 100).toFixed(0)}%, 36개월 수익률 ${(b.roi * 100).toFixed(0)}%`;
-  const sv = $('roiSvg'), w = sv.clientWidth || 600, h = 220, cum = b.cum, mn = Math.min(...cum, 0), mx = Math.max(...cum, 0);
-  const X = i => 44 + (w - 56) * i / 35, Y = v => 12 + (h - 36) * (1 - (v - mn) / (mx - mn || 1)), eok = v => (v / 10000).toFixed(1) + '억';
-  sv.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  sv.innerHTML = `<line x1="44" x2="${w - 12}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.line}"/><text x="38" y="${Y(0) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">0</text>
-   <text x="38" y="${Y(mn) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mn)}</text>${mx > 0 ? `<text x="38" y="${Y(mx) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mx)}</text>` : ''}
-   <polygon fill="${C.org}" fill-opacity=".1" points="${X(0)},${Y(0)} ${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')} ${X(cum.length - 1)},${Y(0)}"/>
-   <polyline fill="none" stroke="${C.org}" stroke-width="2.5" points="${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>
-   ${b.bep >= 0 ? `<circle cx="${X(b.bep)}" cy="${Y(cum[b.bep])}" r="5" fill="${C.org}"/><text x="${X(b.bep) + 8}" y="${Y(cum[b.bep]) - 8}" font-size="12" fill="${C.org}">회수 ${b.bep + 1}개월</text>` : ''}
-   <text x="44" y="${h - 4}" font-size="11" fill="${C.mute}">1개월</text><text x="${w - 12}" y="${h - 4}" text-anchor="end" font-size="11" fill="${C.mute}">36개월 · ${won(cum[cum.length - 1])}</text>`;
-}
-$('bBest').onclick = () => showTab('tdist');
-let DL = null; (async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { DL = null; } })();
+$('bFull').onclick = () => {
+  const fp = $('c3d').closest('.fp'), on = !fp.classList.contains('full');
+  if (on && fp.requestFullscreen && document.fullscreenEnabled) fp.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  setFull(on);
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('c3d').closest('.fp').classList.contains('full')) setFull(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('c3d').closest('.fp').classList.contains('full')) setFull(false); });
 $('bExport').onclick = () => {
   if (!R || !THREE.GLTFExporter) { $('infoT').textContent = '3D 내보내기 모듈을 불러오지 못했어요'; return; }
   new THREE.GLTFExporter().parse(R.group, async buf => {
@@ -866,7 +859,7 @@ function renderReport() {
   const bar3 = (arr, name) => { const s = count(arr, 'survived'), m = count(arr, 'marginal'), c = count(arr, 'collapsed');
     return `<div class="row"><span>${name}</span><div class="stack3"><i style="width:${s / 100}%;background:${C.org}"></i><i style="width:${m / 100}%;background:${C.pale}"></i><i style="width:${c / 100}%;background:${C.dead}"></i></div><span class="v">${pct(s, 10000)} 생존</span></div>`; };
   $('stack').innerHTML = bar3(b, '기존 설계') + (a ? bar3(a, '제안 설계') : '') + `<div class="legend"><span><i style="background:${C.org}"></i>생존</span><span><i style="background:${C.pale}"></i>한계</span><span><i style="background:${C.dead}"></i>파산</span></div>`;
-  renderCliff(); renderTests(); renderRep(); renderSen();
+  renderCliff(); renderTests(); renderSen();
 }
 function renderCliff() {
   const rows = S.cliff, svg = $('cliffSvg');
@@ -900,39 +893,6 @@ function renderCliff() {
     dd ? `점심 피크에는 바리스타 ${dd.bar}명, 픽업 바 ${dd.pickW.toFixed(1)}m 이상을 확보하세요.` : '',
     '공사·상권 쇠퇴·경쟁점 입점은 설계로 막기 어려운 위기예요. 구청 공사 계획과 인근 임대 공실을 계약 전에 확인하세요.'
   ].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
-}
-
-/* ---------- 반복 실행과 신뢰구간 ---------- */
-const T95 = { 9: 2.262, 29: 2.045 };
-function ci(arr) { const n = arr.length, m = arr.reduce((s, v) => s + v, 0) / n, sd = Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1)), hw = (T95[n - 1] || 1.96) * sd / Math.sqrt(n); return { m, lo: m - hw, hi: m + hw, sd, n }; }
-async function runReplications(my) {
-  const env = S.env, R0 = 30, RW = 10, rep = {};
-  // ① 대표 설계 두 개: 위기 20개 × 반복 30번
-  const one = d => { const pr = []; for (let r = 0; r < R0; r++) { let s = 0, cash = 0; for (let c = 0; c < 20; c++) { const x = E.simulate(d, E.FX[c], env, 1000 + c + 7919 * (r + 1)); if (x.status === 'survived') s++; cash += x.cash; } pr.push({ p: s / 20, cash: cash / 20 }); } return { p: ci(pr.map(x => x.p)), cash: ci(pr.map(x => x.cash)) }; };
-  prog(0.985, '반복 실행 30번으로 신뢰구간 계산 중…'); await tick();
-  rep.base = one(S.designs[0]); rep.prop = one(S.duel.design); await tick(); if (my !== S.run) return;
-  // ② 1만 개 전체: 기존·제안 각각 10번 다시 돌리기
-  const wb = [], wa = [];
-  for (let r = 0; r < RW; r++) {
-    let sb = 0, sa = 0;
-    for (let i = 0; i < 500; i++) for (let c = 0; c < 20; c++) { const seed = 1000 + c + 104729 * (r + 1); if (E.simulate(S.designs[i], E.FX[c], env, seed).status === 'survived') sb++; if (E.simulate(S.after[i], E.FX[c], env, seed).status === 'survived') sa++; }
-    wb.push(sb / 100); wa.push(sa / 100);
-    prog(0.985 + 0.007 * (r + 1) / RW, `1만 개 전체 반복 실행 ${r + 1} / ${RW}`); await tick(); if (my !== S.run) return;
-  }
-  rep.wb = ci(wb); rep.wa = ci(wa); S.rep = rep; renderRep();
-}
-function renderRep() {
-  const r = S.rep; if (!r) { $('repTbl').innerHTML = '<tr><td>계산 중…</td></tr>'; $('repNote').textContent = ''; $('k2s').textContent = '제안 설계 · 36개월 생존'; return; }
-  const p = x => `${(x.m * 100).toFixed(1)}%`, band = x => `${(Math.max(0, x.lo) * 100).toFixed(1)} ~ ${(Math.min(1, x.hi) * 100).toFixed(1)}%`, bandPct = x => `${Math.max(0, x.lo).toFixed(1)} ~ ${Math.min(100, x.hi).toFixed(1)}%`;
-  $('repTbl').innerHTML = `<tr><th>대상</th><th>반복</th><th>생존 확률 평균</th><th>95% 신뢰구간</th><th>36개월 평균 누적 현금</th></tr>
-   <tr><td>기존 안 (좌석 우선)</td><td>30번 × 위기 20</td><td>${p(r.base.p)}</td><td>${band(r.base.p)}</td><td>${won(r.base.cash.m)} (±${fmt((r.base.cash.hi - r.base.cash.m))}만)</td></tr>
-   <tr><td>제안 안</td><td>30번 × 위기 20</td><td style="color:var(--org)">${p(r.prop.p)}</td><td style="color:var(--org)">${band(r.prop.p)}</td><td>${won(r.prop.cash.m)} (±${fmt((r.prop.cash.hi - r.prop.cash.m))}만)</td></tr>
-   <tr><td>1만 개 전체 · 기존 설계</td><td>10번 × 1만 개</td><td>${r.wb.m.toFixed(1)}%</td><td>${bandPct(r.wb)}</td><td>–</td></tr>
-   <tr><td>1만 개 전체 · 제안 설계</td><td>10번 × 1만 개</td><td style="color:var(--org)">${r.wa.m.toFixed(1)}%</td><td style="color:var(--org)">${bandPct(r.wa)}</td><td>–</td></tr>`;
-  const overlap = r.base.p.hi >= r.prop.p.lo, k2v = count(S.afterRes, 'survived') / 100, bias = k2v > r.wa.hi;
-  $('repNote').textContent = (overlap ? '두 대표 설계의 신뢰구간이 겹쳐서, 이 차이는 우연일 수 있어요. ' : '두 대표 설계의 신뢰구간이 겹치지 않아서, 제안 안이 더 잘 버틴다는 결과는 우연이 아니라고 볼 수 있어요. ') + `1만 개 전체 생존율은 반복해도 ±${((r.wa.hi - r.wa.m)).toFixed(1)}%p 안에서만 움직여요.${bias ? ` 처음 계산한 제안 설계 생존율(${k2v.toFixed(1)}%)이 이 신뢰구간보다 높은 건, 가게 설계자가 같은 난수로 설계를 고르다 보니 그 난수에 유리한 설계를 고른 효과(최적화 편향)예요. 새 난수로 다시 잰 ${r.wa.m.toFixed(1)}%가 더 믿을 만한 값이에요.` : ''} 신뢰구간은 난수(운)에 따른 흔들림만 반영해요. 가정값 자체가 틀렸을 때의 오차는 아래 민감도 분석에서 봐요.`;
-  $('repT').textContent = `반복 실행과 95% 신뢰구간 — 제안 안 ${p(r.prop.p)} (${band(r.prop.p)})`;
-  $('k2s').textContent = `95% 신뢰구간 ${bandPct(r.wa)} · 10번 반복`;
 }
 
 /* ---------- 민감도 분석 ---------- */
@@ -1097,14 +1057,6 @@ async function claudeDuel(my) {
 }
 $('bClaude').onclick = () => claudeDuel();
 
-/* ---------- CSV ---------- */
-$('csvBtn').onclick = () => {
-  let n = 0;
-  $('csv').value.split('\n').forEach(line => { const p = line.split(',').map(s => s.trim()); if (p.length < 4 || !p[0] || isNaN(+p[1])) return; E.DISTRICTS.push({ id: 'u' + Date.now() + n, name: p[0].slice(0, 30), D: +p[1], rent: +p[2] || 300, closure: +p[3] || 14 }); n++; });
-  if (n) { const last = E.DISTRICTS[E.DISTRICTS.length - 1]; fillDistricts(last.id); $('iAddr').value = last.name; resolveAddr(); applyPreset(); renderDist(); }
-  $('csvMsg').textContent = n ? `${n}개 상권을 추가했어요. 다시 돌리면 비교표에도 들어가요.` : '형식을 확인하세요: 이름, 고객 수, 임대료, 폐업률';
-};
-
 /* ---------- 설계 범위 ---------- */
 const RANGE_UI = [['py', 'rPy', '평수(평)', 8, 40, 1], ['two', 'rTwo', '2인 테이블(개)', 0, 16, 1], ['four', 'rFour', '4인 테이블(개)', 0, 8, 1], ['comm', 'rComm', '공용 바(석)', 0, 16, 2], ['bench', 'rBench', '창가 벤치(석)', 0, 10, 1], ['pickW', 'rPick', '픽업 바(m)', 0.6, 6, 0.6], ['bar', 'rBar', '피크 바리스타(명)', 1, 6, 1]];
 function drawRanges(rr) {
@@ -1124,9 +1076,9 @@ $('rangeReset').onclick = () => drawRanges();
 
 /* ---------- 시작 ---------- */
 drawRanges(); fillDistricts('seongsu'); resolveAddr(); applyPreset();
-$('iDist').onchange = () => { applyPreset(); renderDist(); };
+$('iDist').onchange = () => { applyPreset(); };
 $('typeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-type]'); if (b && b.dataset.type !== S.type) { setType(b.dataset.type); run(); } });
-$('ctl').addEventListener('submit', e => { e.preventDefault(); resolveAddr(); applyPreset(); renderDist(); run(); });
-let rzT = null; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (!$('trep').hidden) renderCliff(); if (!$('tdist').hidden) renderDist(); }, 150); }).observe(document.body);
+$('ctl').addEventListener('submit', e => { e.preventDefault(); resolveAddr(); applyPreset(); run(); });
+let rzT = null; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (!$('trep').hidden) renderCliff(); }, 150); }).observe(document.body);
 run();
 }

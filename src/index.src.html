@@ -72,8 +72,7 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <nav class="tabs" role="tablist" id="tabs">
    <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D 매장</b>동선 · 대기열</button>
    <button role="tab" aria-selected="false" data-t="tmx"><b>2. 1만 개 격자</b>생존 · 파산</button>
-   <button role="tab" aria-selected="false" data-t="tdist"><b>3. 상권 비교</b>생존율 · 수익률</button>
-   <button role="tab" aria-selected="false" data-t="trep"><b>4. 전후 비교</b>대결 · 검증</button>
+   <button role="tab" aria-selected="false" data-t="trep"><b>3. 전후 비교</b>대결 · 검증</button>
   </nav>
  </div>
 </header>
@@ -81,12 +80,6 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 <div class="wrap">
  <select id="iDist" aria-label="상권" hidden></select>
 
-  <select id="iDist" aria-label="상권" hidden></select>
-  <span class="sp"></span>
-  <button class="mbtn" id="bBest">🏆 AI 추천</button>
-  <button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button>
-  <button class="mbtn" id="bRevolve">⟳ 자동 회전</button>
-  <button class="mbtn" id="bIso">기본 시점</button>
  </div>
  <form class="cond2" id="ctl">
   <label class="addr">주소<input id="iAddr" type="text" value="서울 성동구 성수동2가 연무장길" autocomplete="street-address" placeholder="예: 서울 마포구 연남동"></label>
@@ -144,10 +137,12 @@ section.pane[hidden]{display:none}
 .ovl{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}.ovg{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}.ovr{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
 .ovl .pill,.ovl .seg,.ovl button{box-shadow:0 1px 3px rgba(0,0,0,.05)}.ovl button,.ovl .seg button{min-height:32px;font-size:11px!important;padding:0 10px}.ovl .pill{min-height:34px;font-size:11px}
 @media(max-width:700px){.ovr{max-width:100%;justify-content:flex-start}.ovl{position:static;padding:8px 12px;background:var(--panel)}}
-.info{position:absolute;left:12px;bottom:40px;max-width:330px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 var(--mono);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.info{padding:10px 16px;font:12px/1.5 var(--mono);border-bottom:1px solid var(--line);background:var(--panel)}
 .info b{color:var(--org);font-weight:500;display:block}
 .info p{margin:4px 0 0;font:12px/1.45 Inter,"Noto Sans KR",sans-serif;color:var(--mute)}
-@media(max-width:700px){.info{display:none}}
+.fp.full{position:fixed;inset:0;z-index:60;border-radius:0;border:0;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+.fp.full>.fph,.fp.full>.info,.fp.full>.mets,.fp.full>.sbar{display:none}.fp.full .stagewrap{flex:1 1 auto;min-height:0}.fp.full #c3d{height:100%}
+body.noscroll{overflow:hidden}
 .keys{position:absolute;left:12px;right:12px;bottom:8px;display:flex;justify-content:space-between;gap:8px;font:11px var(--mono);color:var(--mute);pointer-events:none;flex-wrap:wrap}
 .keys span{background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font:12px/1.45 var(--mono);padding:7px 10px;border-radius:8px;max-width:280px;display:none;z-index:3}
@@ -186,13 +181,13 @@ section.pane[hidden]{display:none}
    <div class="ovl">
     <div class="ovg"><span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
      <div class="seg" role="group" aria-label="업종" id="typeSeg"><button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button></div></div>
-    <div class="ovg ovr"><button class="mbtn" id="bBest">🏆 AI 추천</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
+    <div class="ovg ovr"><button class="mbtn obtn" id="bFull" aria-pressed="false">⛶ 화면 채우기</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
    </div>
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
-   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요. 주황 흐름 선의 굵기는 최근 10분 동안 그 경로를 지난 손님 수예요.</p></div>
    <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
+  <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요. 주황 흐름 선의 굵기는 최근 10분 동안 그 경로를 지난 손님 수예요.</p></div>
   <div class="sbar" style="color:var(--mute)"><span id="flowNote">흐름 선 굵기 = 최근 10분 손님 수</span></div>
   <div class="sbar"><span id="sbL">시나리오 1 · 평시 점심 피크</span><span id="sbR">직원 2명 · 완료 0명 · 대기 0명</span></div>
   <div class="mets">
@@ -275,22 +270,6 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .roi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
 .roi svg{width:100%;height:220px;display:block}
 </style>
-<section class="pane wrap" id="tdist" role="tabpanel" hidden>
- <h2 class="lead" id="leadDist">상권과 업종을 바꿔 가며, 살아남을 확률과 투자수익률을 비교해요</h2>
- <p class="sub">주소와 예산을 넣으면 그 자리에서 생존 확률이 가장 높은 업종과 인테리어를 골라줘요. 상권 × 업종 조합마다 설계안 100개 × 위기 20개를 돌려요.</p>
- <div class="best">
-  <div class="bc" id="bestCard"><small>AI 추천 · 계산 중</small><h3>–</h3></div>
-  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">36개월 누적 수익 · 추천 조합의 누적 이익 − 인테리어 투자</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
- </div>
- <div class="grid4 scroll"><table class="dt" id="distTbl"></table></div>
- <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 누적 이익은 대출 상환 전 금액이에요. 투자 회수 시점은 누적 이익이 인테리어 투자를 넘는 달이에요.</p>
- <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--org);min-height:36px;font:500 13px var(--mono)">+ 내 상권 데이터 붙여넣기</summary>
-  <p class="sub" style="margin:8px 0">서울 열린데이터광장·상권분석서비스에서 뽑은 값을 한 줄에 하나씩: 상권 이름, 일 잠재 고객(명), 월 임대료(만 원), 연 폐업률(%)</p>
-  <textarea id="csv" aria-label="상권 CSV" style="width:100%;min-height:90px;font:13px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:8px">망원동 포은로, 150, 300, 13</textarea>
-  <button id="csvBtn" class="mbtn" style="margin-top:8px">상권 목록에 추가</button> <span id="csvMsg" class="mono" style="font-size:12px;color:var(--mute)"></span>
- </details>
-</section>
-
 <style>
 .big{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:baseline;margin:6px 0 16px}
 .big b{font:700 clamp(32px,5vw,46px)/1 var(--mono)}
@@ -328,9 +307,6 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
   <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 계산은 프로그램이 하고, 무엇을 고를지는 <span id="duelWho">Claude 에이전트</span>가 정해요.</p>
   <div class="ai" id="aiBox"><button class="obtn mbtn" id="bClaude" hidden>🤖 Claude 대결 다시 하기</button><span id="aiMsg">Claude 에이전트는 claude.ai에서 열었을 때 쓸 수 있어요.</span></div>
   <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
- <div class="box"><h3 id="repT">반복 실행과 95% 신뢰구간</h3>
-  <p class="sub" style="margin:0">같은 설계를 난수만 바꿔 여러 번 돌려서, 생존 확률이 우연히 나온 값인지 확인해요. Arena의 반복 실행(Replications)과 같은 방식이에요.</p>
-  <div class="scroll"><table class="dt" id="repTbl" style="margin-top:10px"></table></div><p class="sub" id="repNote" style="margin:8px 0 0;font-size:13px"></p></div>
  <div class="box"><h3 id="senT">민감도 분석</h3>
   <p class="sub" style="margin:0">가정값을 하나씩 ±20% 바꿨을 때 제안 설계 500개의 생존율이 얼마나 흔들리는지, 1위 설계가 바뀌는지 보여줘요. 막대가 긴 가정일수록 계약 전에 실제로 확인해야 해요.</p>
   <div id="tornado" style="margin-top:12px"></div><p class="sub" id="senNote" style="margin:8px 0 0"></p></div>
