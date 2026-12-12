@@ -1,5 +1,5 @@
 {
-  "name": "만 개의 가게 — 창업 리허설",
+  "name": "창업 시뮬레이터",
   "description": "예비 창업자가 계약 전에 가게를 가상으로 1만 번 열어보는 창업 리허설 시뮬레이터",
   "requestFramePermissions": [],
   "majorCapabilities": [
