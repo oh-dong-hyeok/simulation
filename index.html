@@ -1012,7 +1012,8 @@ function drawCash(cv, a, bep) {
 /* ---------- 3D ---------- */
 const T = { which: 'after', play: true, peak: 0, items: [], agents: [], sel: null, swarm: false, revolve: false };
 let W3 = 7.6, D3 = 4.6, ENT = { x: W3 / 2 - 1.3, z: D3 / 2 }, SC = 1;
-function setSize(py) { SC = Math.sqrt((py || 15) / 15); W3 = +(7.6 * SC).toFixed(2); D3 = +(4.6 * SC).toFixed(2); ENT = { x: W3 / 2 - 1.3, z: D3 / 2 }; }
+const VIEW_AREA = 3; // 3D 화면 공간 배율(면적). 계산(평수·임대료)에는 영향 없음
+function setSize(py) { SC = Math.sqrt((py || 15) / 15 * VIEW_AREA); W3 = +(7.6 * SC).toFixed(2); D3 = +(4.6 * SC).toFixed(2); ENT = { x: W3 / 2 - 1.3, z: D3 / 2 }; }
 const SCN = [
   { name: '평시 점심 피크', ko: '평시 점심 피크', dem: 1, peak: 1, svc: 1 },
   { name: '오피스 입주 피크', ko: '오피스 입주 피크', dem: 1.12, peak: 1.6, svc: 1 },
@@ -1036,7 +1037,7 @@ function layout(d) {
   const P = pathPts(it), segs = P.segs;
   const pathD = r => { let m = 9; for (const [a, b] of segs) for (let t = 0; t <= 1; t += 0.04) m = Math.min(m, rectDist({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, r)); return m; };
   const ext = o => o.cx ? { w: o.w + 0.7, d: o.d + 0.1 } : (o.k === 'two' || o.k === 'four') ? { w: o.w + 0.1, d: o.d + 0.7 } : { w: o.w, d: o.d };
-  const free = r => it.every(o => { const e = ext(o); return Math.abs(o.x - r.x) * 2 >= e.w + r.w + 0.15 || Math.abs(o.z - r.z) * 2 >= e.d + r.d + 0.15; });
+  const free = r => it.every(o => { const e = ext(o); return Math.abs(o.x - r.x) * 2 >= e.w + r.w + 0.9 || Math.abs(o.z - r.z) * 2 >= e.d + r.d + 0.9; });
   const place = (w, dd, cx) => {
     let fb = null;
     for (let z = snapZ(-1.0 + dd / 2); z <= D3 / 2 - 0.7; z += GRID) for (let x = snapX(-W3 / 2 + 0.9 + w / 2); x <= W3 / 2 - 1.2; x += GRID) {
@@ -1100,7 +1101,7 @@ function chip(text, style) {
   if (st[0]) { g.fillStyle = st[0]; g.beginPath(); if (g.roundRect) g.roundRect(2, 2, w - 4, h - 4, 10); else g.rect(2, 2, w - 4, h - 4); g.fill(); g.lineWidth = 3; g.strokeStyle = st[2]; g.stroke(); }
   g.fillStyle = st[1]; g.textBaseline = 'middle'; g.fillText(text, 20, h / 2 + 1);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
-  sp.scale.set(w / h * 0.24, 0.24, 1); sp.renderOrder = 10; return sp;
+  const k = 0.24 * Math.max(1, SC * 0.75); sp.scale.set(w / h * k, k, 1); sp.renderOrder = 10; return sp;
 }
 function build3d() {
   if (!S.duel) return;
@@ -1156,7 +1157,7 @@ function shade(m) { m.traverse(o => { if (o.isMesh && !o.userData.ghost) { o.cas
 function floorText(text, color, size) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = `600 ${size || 34}px "JetBrains Mono", "Noto Sans KR", monospace`;
   g.font = f; const w = Math.ceil(g.measureText(text).width + 24); cv.width = w; cv.height = 52; g.font = f; g.fillStyle = color || '#8a8a83'; g.textBaseline = 'middle'; g.fillText(text, 12, 27);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 52 * 0.26, 0.26), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  const fk = 0.26 * Math.max(1, SC * 0.7), m = new THREE.Mesh(new THREE.PlaneGeometry(w / 52 * fk, fk), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; return m;
 }
 function glow(color, size) {
@@ -1374,55 +1375,65 @@ function resetSim() {
 }
 const expo = m => -Math.log(1 - Math.random()) * m;
 /* 길찾기: 0.2m 격자 위 A* (가구·벽을 피해 돌아감) */
-function buildNav() {
-  const cs = 0.2, cols = Math.ceil(W3 / cs), rows = Math.ceil(D3 / cs) + 6, x0 = -W3 / 2, z0 = -D3 / 2, blk = new Uint8Array(cols * rows);
-  const obs = T.items.map(o => (o.k === 'two' || o.k === 'four') ? (o.cx ? { x: o.x, z: o.z, w: o.w + 0.7, d: o.d + 0.1 } : { x: o.x, z: o.z, w: o.w + 0.1, d: o.d + 0.7 }) : o);
+function buildNav() { // 0.25m 칸: 구조물(가구·의자·벽)이 조금이라도 걸치면 막힌 칸
+  const cs = 0.25, rad = 0.18, cols = Math.ceil(W3 / cs), rows = Math.ceil(D3 / cs) + 6, x0 = -W3 / 2, z0 = -D3 / 2, blk = new Uint8Array(cols * rows);
+  const obs = T.items.map(o => (o.k === 'two' || o.k === 'four') ? (o.cx ? { x: o.x, z: o.z, w: o.w + 0.75, d: o.d + 0.05 } : { x: o.x, z: o.z, w: o.w + 0.05, d: o.d + 0.75 }) : o);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = x0 + (c + 0.5) * cs, z = z0 + (r + 0.5) * cs;
-    let b = z > D3 / 2 && Math.abs(x - ENT.x) > 0.75; // 앞벽: 입구 폭만 열림
-    if (!b) for (const o of obs) if (Math.abs(x - o.x) < o.w / 2 + 0.2 && Math.abs(z - o.z) < o.d / 2 + 0.2) { b = true; break; }
+    let b = x < -W3 / 2 + rad || x > W3 / 2 - rad || z < -D3 / 2 + rad || (z > D3 / 2 - rad && Math.abs(x - ENT.x) > 0.7);
+    if (!b) for (const o of obs) if (Math.abs(x - o.x) < o.w / 2 + cs / 2 + rad && Math.abs(z - o.z) < o.d / 2 + cs / 2 + rad) { b = true; break; }
     blk[r * cols + c] = b ? 1 : 0;
   }
   T.nav = { cs, cols, rows, x0, z0, blk, ver: (T.nav ? T.nav.ver : 0) + 1 };
 }
+function navCell(x, z) { const N = T.nav; return [Math.max(0, Math.min(N.cols - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.rows - 1, Math.floor((z - N.z0) / N.cs)))]; }
+function nearestFree(x, z) { // 막힌 칸이면 가장 가까운 빈 칸 중심으로
+  const N = T.nav, [c0, r0] = navCell(x, z); if (!N.blk[r0 * N.cols + c0]) return { x, z };
+  for (let rad = 1; rad < 30; rad++) { let best = null, bd = 1e9;
+    for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) { if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue; const c = c0 + dc, r = r0 + dr; if (c < 0 || r < 0 || c >= N.cols || r >= N.rows || N.blk[r * N.cols + c]) continue; const p = { x: N.x0 + (c + 0.5) * N.cs, z: N.z0 + (r + 0.5) * N.cs }, dd = Math.hypot(p.x - x, p.z - z); if (dd < bd) { bd = dd; best = p; } }
+    if (best) return best; }
+  return { x, z };
+}
 function navPath(sx, sz, gx, gz) {
-  const N = T.nav; if (!N) return [{ x: gx, z: gz }];
-  const cell = (x, z) => [Math.max(0, Math.min(N.cols - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.rows - 1, Math.floor((z - N.z0) / N.cs)))];
-  const [sc, sr] = cell(sx, sz), [gc, gr] = cell(gx, gz), S0 = sr * N.cols + sc, G0 = gr * N.cols + gc;
-  const free = k => !N.blk[k] || k === S0 || k === G0;
+  const N = T.nav; if (!N) return null;
+  const g0 = nearestFree(gx, gz); gx = g0.x; gz = g0.z;
+  const [sc, sr] = navCell(sx, sz), [gc, gr] = navCell(gx, gz), S0 = sr * N.cols + sc, G0 = gr * N.cols + gc;
+  const free = k => !N.blk[k] || k === S0;
   const ctr = k => ({ x: N.x0 + (k % N.cols + 0.5) * N.cs, z: N.z0 + (Math.floor(k / N.cols) + 0.5) * N.cs });
-  const los = (a, b) => { const p = ctr(a), q = ctr(b), n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (N.cs * 0.5)); for (let i = 1; i < n; i++) { const [c, r] = cell(p.x + (q.x - p.x) * i / n, p.z + (q.z - p.z) * i / n), k = r * N.cols + c; if (!free(k)) return false; } return true; };
-  if (los(S0, G0)) return [{ x: gx, z: gz }];
-  const g = new Float32Array(N.cols * N.rows).fill(1e9), from = new Int32Array(N.cols * N.rows).fill(-1), open = [S0], h = k => { const dc = Math.abs(k % N.cols - gc), dr = Math.abs(Math.floor(k / N.cols) - gr); return Math.max(dc, dr) + 0.414 * Math.min(dc, dr); };
-  g[S0] = 0; const f = new Float32Array(N.cols * N.rows).fill(1e9); f[S0] = h(S0); let it = 0;
-  while (open.length && it++ < 6000) {
+  const los = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (N.cs * 0.25)); for (let i = 1; i <= n; i++) { const [c, r] = navCell(p.x + (q.x - p.x) * i / n, p.z + (q.z - p.z) * i / n), k = r * N.cols + c; if (!free(k)) return false; } return true; };
+  if (S0 === G0) return [{ x: gx, z: gz }];
+  const n = N.cols * N.rows, g = new Float32Array(n).fill(1e9), f = new Float32Array(n).fill(1e9), from = new Int32Array(n).fill(-1), closed = new Uint8Array(n), open = [S0];
+  const h = k => { const dc = Math.abs(k % N.cols - gc), dr = Math.abs(Math.floor(k / N.cols) - gr); return Math.max(dc, dr) + 0.414 * Math.min(dc, dr); };
+  g[S0] = 0; f[S0] = h(S0); let it = 0;
+  while (open.length && it++ < 20000) {
     let bi = 0; for (let i = 1; i < open.length; i++) if (f[open[i]] < f[open[bi]]) bi = i;
-    const k = open.splice(bi, 1)[0]; if (k === G0) break;
+    const k = open[bi]; open[bi] = open[open.length - 1]; open.pop(); if (k === G0) break; if (closed[k]) continue; closed[k] = 1;
     const c = k % N.cols, r = Math.floor(k / N.cols);
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
       if (!dr && !dc) continue; const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= N.cols || nr >= N.rows) continue;
-      const nk = nr * N.cols + nc; if (!free(nk) || (dr && dc && (!free(r * N.cols + nc) || !free(nr * N.cols + c)))) continue;
-      const ng = g[k] + (dr && dc ? 1.414 : 1); if (ng < g[nk]) { g[nk] = ng; f[nk] = ng + h(nk); from[nk] = k; if (open.indexOf(nk) < 0) open.push(nk); }
+      const nk = nr * N.cols + nc; if (!free(nk) || closed[nk] || (dr && dc && (!free(r * N.cols + nc) || !free(nr * N.cols + c)))) continue;
+      const ng = g[k] + (dr && dc ? 1.414 : 1); if (ng < g[nk]) { g[nk] = ng; f[nk] = ng + h(nk); from[nk] = k; open.push(nk); }
     }
   }
-  if (from[G0] < 0) return [{ x: gx, z: gz }]; // 길이 없으면 직진
-  const raw = []; for (let k = G0; k !== S0 && k >= 0; k = from[k]) raw.push(k); raw.reverse();
-  const out = []; let anchor = S0; // 시야가 트이면 건너뛰는 경로 다듬기
-  for (let i = 0; i < raw.length; i++) { if (i + 1 < raw.length && los(anchor, raw[i + 1])) continue; out.push(ctr(raw[i])); anchor = raw[i]; }
-  out[out.length - 1] = { x: gx, z: gz }; return out;
+  if (from[G0] < 0) return null; // 빈 칸으로 갈 길이 없으면 제자리에서 기다림
+  const raw = []; for (let k = G0; k !== S0 && k >= 0; k = from[k]) raw.push(ctr(k)); raw.reverse(); raw[raw.length - 1] = { x: gx, z: gz };
+  const out = []; let anchor = { x: sx, z: sz };
+  for (let i = 0; i < raw.length; i++) { if (i + 1 < raw.length && los(anchor, raw[i + 1])) continue; out.push(raw[i]); anchor = raw[i]; }
+  return out;
 }
-function steer(a, g) { if (!a.goal || Math.hypot(a.goal.x - g.x, a.goal.z - g.z) > 0.12 || a.navVer !== T.nav.ver) { a.goal = g; a.navVer = T.nav.ver; a.wp = navPath(a.x, a.z, g.x, g.z); } }
+function steer(a, g) {
+  if (!a.goal || Math.hypot(a.goal.x - g.x, a.goal.z - g.z) > 0.12 || a.navVer !== T.nav.ver || (!a.wp && T.t > a.retry)) {
+    a.goal = g; a.navVer = T.nav.ver; a.wp = navPath(a.x, a.z, g.x, g.z); if (!a.wp) a.retry = T.t + 20;
+  }
+}
 /* 사람 모양 손님 */
-function person(mt) {
-  if (!T.pg) T.pg = {
-    leg: new THREE.CylinderGeometry(0.055, 0.045, 0.68, 10), body: new THREE.CylinderGeometry(0.16, 0.12, 0.5, 16), arm: new THREE.CylinderGeometry(0.04, 0.035, 0.46, 8),
-    head: new THREE.SphereGeometry(0.1, 18, 14), hair: new THREE.SphereGeometry(0.104, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    pants: new THREE.MeshStandardMaterial({ color: 0x4a4d55, roughness: 0.9 }), skin: new THREE.MeshStandardMaterial({ color: 0xf0c9a6, roughness: 0.8 }), hairM: new THREE.MeshStandardMaterial({ color: 0x2b2522, roughness: 0.9 })
-  };
-  const P = T.pg, g = new THREE.Group(), add = (geo, m, x, y, z, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rz) o.rotation.z = rz; o.castShadow = true; g.add(o); return o; };
-  add(P.leg, P.pants, -0.07, 0.34, 0); add(P.leg, P.pants, 0.07, 0.34, 0);
-  g.userData.paint = [add(P.body, mt, 0, 0.93, 0), add(P.arm, mt, -0.2, 0.93, 0, 0.12), add(P.arm, mt, 0.2, 0.93, 0, -0.12)];
-  add(P.head, P.skin, 0, 1.3, 0); add(P.hair, P.hairM, 0, 1.32, -0.005);
+function person(mt) { // 체스 폰(쫄병) 모형
+  if (!T.pawnG) {
+    const pr = [[0, 0], [0.21, 0], [0.21, 0.045], [0.17, 0.07], [0.18, 0.11], [0.12, 0.16], [0.085, 0.24], [0.07, 0.44], [0.13, 0.48], [0.13, 0.52], [0.07, 0.55], [0, 0.55]].map(p => new THREE.Vector2(p[0], p[1]));
+    T.pawnG = { body: new THREE.LatheGeometry(pr, 32), head: new THREE.SphereGeometry(0.125, 24, 18) };
+  }
+  const g = new THREE.Group(), b = new THREE.Mesh(T.pawnG.body, mt), h = new THREE.Mesh(T.pawnG.head, mt);
+  h.position.y = 0.66; b.castShadow = h.castShadow = true; g.add(b, h); g.scale.setScalar(1.45); g.userData.paint = [b, h];
   return g;
 }
 function paint(a, mt) { if (a.mt === mt) return; a.mt = mt; a.mesh.userData.paint.forEach(c => { c.material = mt; }); }
@@ -1463,21 +1474,23 @@ function stepSim(dt) {
   while (T.barBusy.length < d.bar && T.orders.length) { const a = T.orders.shift(); T.barBusy.push({ a, end: T.t + expo(env.s2 * d.machine * sp * P.svc * 60 * (1 + 0.12 * Math.max(0, pickers.length - cap))) }); }
   const spd = 1.4 * dt;
   for (const a of T.agents) {
-    if (a.st === 'seated' && T.t >= a.leaveAt) { T.flowLog[4].push(T.t); a.seat.used = null; a.st = 'exit'; }
+    if (a.st === 'seated' && T.t >= a.leaveAt) { T.flowLog[4].push(T.t); a.seat.used = null; a.st = 'exit'; a.x = a.sx; a.z = a.sz; a.goal = null; }
     if (a.st === 'balk' && T.t > a.balkT) a.st = 'leave';
     const goal = a.st === 'toQueue' || a.st === 'queue' || a.st === 'toPick' || a.st === 'pickWait' ? a.slot : a.st === 'toSeat' || a.st === 'seated' ? a.seat : a.st === 'balk' ? BALK : OUT;
     if (!goal) continue;
+    if (a.st === 'seated') { a.mesh.position.set(a.seat.x, -0.3, a.seat.z); continue; }
     steer(a, goal);
+    if (!a.wp) { a.mesh.position.set(a.x, 0, a.z); continue; } // 막혀서 대기
     const tg = a.wp[0];
     if (!tg) {
-      if (a.st === 'toQueue') a.st = 'queue'; else if (a.st === 'toPick') a.st = 'pickWait'; else if (a.st === 'toSeat') a.st = 'seated';
+      if (a.st === 'toQueue') a.st = 'queue'; else if (a.st === 'toPick') a.st = 'pickWait'; else if (a.st === 'toSeat') { a.st = 'seated'; a.sx = a.x; a.sz = a.z; }
       else if (a.st === 'exit' || a.st === 'leave') a.gone = true;
     } else {
       const dx = tg.x - a.x, dz = tg.z - a.z, L = Math.hypot(dx, dz);
       if (L <= spd) { a.x = tg.x; a.z = tg.z; a.wp.shift(); }
       else { a.x += dx / L * spd; a.z += dz / L * spd; const yaw = Math.atan2(dx, dz); a.mesh.rotation.y += (((yaw - a.mesh.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10); }
     }
-    a.mesh.position.set(a.x, a.st === 'seated' ? -0.42 : 0, a.z);
+    a.mesh.position.set(a.x, 0, a.z);
   }
   T.agents = T.agents.filter(a => { if (a.gone) { R.agentsG.remove(a.mesh); return false; } return true; });
   if (T.links && T.cones) {
