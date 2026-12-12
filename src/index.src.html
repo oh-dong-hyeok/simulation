@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>만 개의 가게 재현판</title>
+<title>창업 시뮬레이터</title>
 <meta name="claude:search" content="예비 창업자가 계약 전에 가게를 가상으로 1만 번 열어보는 창업 리허설 시뮬레이터의 공부용 재현판. 밝은 회색 바탕에 흰 가구와 주황 동선으로 그린 3D 매장 평면도에서 가구를 끌고 돌리며 손님 대기열을 보고, 설계안 500개와 위기 20개를 곱한 1만 개 시나리오의 36개월 생존을 100×100 웨이퍼 격자로 본다. 상권·업종별 투자수익률 비교, 파산 설계자와 가게 설계자의 대결, 임계점 리포트와 16개 검증 테스트가 있다. 대기행렬 시뮬레이션, 몬테카를로, 창업 시뮬레이터.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f3f3f1;--panel:#ffffff;--ink:#1d1d1b;--mute:#76766f;--line:#e3e3de;--soft:#f8f8f6;--org:#ee6a1f;--orgs:#fff3ea;--pale:#f7bd8b;--dead:#2b2b2b;--gray:#deded9;--green:#3f8f4f;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{color-scheme:light;--bg:#f3f5f9;--panel:#ffffff;--ink:#141a2b;--mute:#667085;--line:#e1e6ef;--soft:#f7f9fc;--org:#1f3b73;--orgs:#eef2fa;--pale:#a9bbdd;--dead:#d9534f;--gray:#e3e7ee;--good:#15803d;--bad:#c2410c;--green:#3f8f4f;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
@@ -67,7 +67,7 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 </style>
 <header class="topbar">
  <div class="wrap tb">
-  <div class="brand">만 개의 가게<br>창업 리허설</div>
+  <div class="brand">창업<br>시뮬레이터</div>
   <div class="tsub">3D 매장 평면도와 가게 1만 개 시뮬레이션</div>
   <nav class="tabs" role="tablist" id="tabs">
    <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D 매장</b>동선 · 대기열</button>
@@ -85,8 +85,7 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <label class="addr">주소<input id="iAddr" type="text" value="서울 성동구 성수동2가 연무장길" autocomplete="street-address" placeholder="예: 서울 마포구 연남동"></label>
   <label class="bud">예산(만 원)<input id="iBudget" type="number" min="1000" step="500" value="13000"></label>
   <button class="obtn mbtn" type="submit">⚡ 1만 개 돌리기</button>
-  <span class="hint" id="addrHint"></span>
-  <details class="rng"><summary>설계 범위 조정 — 평수·테이블·픽업 바·바리스타를 어디까지 시험할지</summary>
+  <details class="rng"><summary>설계 범위 조정</summary>
    <div class="rgrid" id="rangeGrid"></div>
    <p class="hint" id="rangeInfo"></p>
    <button type="button" class="mbtn" id="rangeReset">기본 범위로</button>
@@ -162,7 +161,6 @@ body.noscroll{overflow:hidden}
 .tool2 select{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--panel);padding:0 12px;font:500 13px var(--mono)}
 </style>
 <section class="pane wrap" id="t3d" role="tabpanel">
- <h2 class="lead" id="lead3d">좌석을 무리하게 늘리면, 픽업 동선이 엉켜 손님이 떠나요</h2>
  <p class="sub">사진 없이 그린 3D 매장이에요. 드래그로 360° 돌리고, 가구는 끌어서 옮기거나 고른 뒤 회전·추가·삭제할 수 있어요. 가구에 마우스를 올리면 실시간 대기 버퍼와 병목 수치가 나와요.</p>
  <div class="tool2">
   <div class="seg" role="group" aria-label="설계 비교"><button id="bB" aria-pressed="false">B · 기존 안</button><button id="bP" aria-pressed="true">P · 제안 안</button></div>
@@ -175,21 +173,27 @@ body.noscroll{overflow:hidden}
   </div>
   <div class="fpt">
    <div class="chips" id="fixChips" role="group" aria-label="가구 선택"></div>
-   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ 90° 회전</button><button id="tAdd">+ 테이블 추가</button><button id="tClr">삭제</button><button id="tRst">초기화</button></div>
+   <div class="chips" role="group" aria-label="가구 도구"><button id="tRot">↻ 90° 회전</button><button id="tAdd2">+ 2인</button><button id="tAdd4">+ 4인</button><button id="tAdd6">+ 6인</button><button id="tClr">삭제</button><button id="tRst">초기화</button></div>
+  </div>
+  <div class="cfg" id="cfgBox">
+   <div class="cf"><span class="cl">건물 모양</span><div class="seg" role="group" aria-label="건물 모양" id="shapeSeg"><button data-s="rect" aria-pressed="true">직사각형</button><button data-s="g" aria-pressed="false">ㄱ자</button><button data-s="n" aria-pressed="false">ㄴ자</button></div></div>
+   <label class="cf"><span class="cl">입구 위치 <b id="entV">오른쪽</b></span><input type="range" id="entR" min="0" max="100" value="97"></label>
+   <label class="cf"><span class="cl">앉아서 먹는 손님 <b id="dineV">45%</b> · 포장·픽업만 <b id="takeV">55%</b></span><input type="range" id="dineR" min="0" max="100" value="45"></label>
+   <label class="cf"><span class="cl">평균 머무는 시간 <b id="dwellV">45분</b></span><input type="range" id="dwellR" min="10" max="120" step="5" value="45"></label>
+   <p class="cfn">건물 모양·입구는 3D 매장만 바뀌어요. 손님 비율·머무는 시간은 3D에 바로 반영되고, <b>1만 개 돌리기</b>를 다시 누르면 생존 계산에도 들어가요.</p>
   </div>
   <div class="stagewrap">
    <div class="ovl">
-    <div class="ovg"><span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span>
-     <div class="seg" role="group" aria-label="업종" id="typeSeg"><button data-type="cafe" aria-pressed="true">카페</button><button data-type="bakery" aria-pressed="false">베이커리</button><button data-type="popup" aria-pressed="false">팝업</button><button data-type="wine" aria-pressed="false">와인바</button></div></div>
+    <div class="ovg"><span class="pill" id="ctxPill"><span class="dot"></span><span id="ctxTxt">성수 연무장길 · 스페셜티 카페 (15평)</span></span></div>
     <div class="ovg ovr"><button class="mbtn obtn" id="bFull" aria-pressed="false">⛶ 화면 채우기</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
    </div>
+   <div id="toast" role="status"></div>
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
    <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
-  <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요. 주황 흐름 선의 굵기는 최근 10분 동안 그 경로를 지난 손님 수예요.</p></div>
   <div class="sbar" style="color:var(--mute)"><span id="flowNote">흐름 선 굵기 = 최근 10분 손님 수</span></div>
-  <div class="sbar"><span id="sbL">시나리오 1 · 평시 점심 피크</span><span id="sbR">직원 2명 · 완료 0명 · 대기 0명</span></div>
+  <div class="sbar"><span id="sbL"></span><span id="sbR">직원 2명 · 완료 0명 · 대기 0명</span></div>
   <div class="mets">
    <div class="met"><small>평균 대기 · 대기열 곡선</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">상위 10% 대기 –</div><svg id="g1"></svg><div class="f"><span id="m1a">최대 대기열 –</span><span id="m1b">현재 대기 –</span></div></div>
    <div class="met"><small>10분 처리 · 처리량</small><b id="m2">–</b><span class="d" id="m2d"></span><div class="s" id="m2s">유입 – · 이탈 –</div><svg id="g2"></svg><div class="f"><span id="m2a">처리율 –</span><span id="m2b">최근 10분 처리 –</span></div></div>
@@ -299,30 +303,47 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .test b{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:#e7f3ea;color:var(--green)}
 .test b.f{background:#fde9e5;color:#c43a1f}
 .ref{font-size:14px}.ref li{margin:4px 0}
+/* 바뀐 점 */
+.chgGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}@media(max-width:760px){.chgGrid{grid-template-columns:1fr}}
+.ct{width:100%;border-collapse:collapse;font-size:14px}.ct th{font:500 11px var(--mono);color:var(--mute);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+.ct td{padding:7px 8px;border-bottom:1px solid var(--line)}.ct td.n{font:500 14px var(--mono);text-align:right;white-space:nowrap}.ct tr.same td{color:#a0a7b4}.ct tr.ch td{background:var(--orgs)}.ct tr.ch td:first-child{box-shadow:inset 3px 0 0 var(--org);font-weight:600}
+.dl{display:inline-block;font:700 11px var(--mono);padding:2px 7px;border-radius:99px;background:var(--org);color:#fff}.dl.m{background:#64748b}
+.rc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}.rc small{font:500 11px var(--mono);color:var(--mute)}
+.rc .pr{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;gap:8px;align-items:center;font:12px var(--mono);margin-top:5px}.rc .pr i{display:block;height:12px;border-radius:3px}
+.rc .verdict{float:right;font:700 12px var(--mono)}.good{color:var(--good)}.bad{color:var(--bad)}
+.cg{margin-top:14px}.cg h4{margin:0 0 6px;font-size:15px}.cgr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0;font:12px var(--mono)}
+.cells{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}.cells i{display:block;aspect-ratio:1;border-radius:4px}.cells i.flip{outline:2px solid var(--good);outline-offset:1px}
+details.more{margin:4px 0 20px}details.more>summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px dashed #c3cbd9;border-radius:14px;font:500 14px var(--mono);color:var(--org);background:var(--panel);margin-bottom:14px}
+details.more[open]>summary{border-style:solid}
+/* 공통 다듬기 */
+.box,.kpi div,.cond2,.fp{box-shadow:0 1px 2px rgba(20,26,43,.04),0 4px 14px rgba(20,26,43,.04)}
+.brand{color:var(--org)}
+.cfg{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:10px 18px;align-items:end;padding:10px 16px 12px;border-top:1px solid var(--line);background:var(--soft)}
+@media(max-width:900px){.cfg{grid-template-columns:1fr 1fr}}@media(max-width:560px){.cfg{grid-template-columns:1fr}}
+.cf{display:flex;flex-direction:column;gap:6px}.cl{font:500 12px var(--mono);color:var(--mute)}.cl b{color:var(--org)}
+.cf input[type=range]{width:100%;accent-color:var(--org);min-height:28px}
+.cfn{grid-column:1/-1;margin:0;font-size:12px;color:var(--mute)}
+#flowNote{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}#flowNote>b{color:var(--ink);font-weight:600}#flowNote small{color:var(--mute)}
+.rt{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.rt i{width:14px;height:4px;border-radius:2px;display:inline-block}.rt b{font-weight:700}
+#toast{position:absolute;left:50%;bottom:44px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#fff;font:12px var(--mono);padding:8px 14px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:4}#toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 <section class="pane wrap" id="trep" role="tabpanel" hidden>
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
- <div class="big" id="bigNums"></div>
+ <div class="box chg"><h3>이 가게는 무엇이 바뀌었나</h3>
+  <p class="sub" style="margin:0 0 10px">처음 설계(기존 안)와 에이전트가 고친 설계(제안 안)를 나란히 놓았어요. 색이 칠해진 줄이 바뀐 항목이에요.</p>
+  <div class="chgGrid"><div id="chgTbl"></div><div id="chgRes"></div></div>
+  <div id="chgCrisis"></div></div>
+ <div class="box"><h3>가게 1만 개 전체로 보면</h3><p class="sub" style="margin:0 0 6px">설계안 500개 × 위기 20개를 모두 고친 뒤 다시 돌린 결과예요.</p><div class="big" id="bigNums"></div><div class="rows" id="stack"></div></div>
  <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
   <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 계산은 프로그램이 하고, 무엇을 고를지는 <span id="duelWho">Claude 에이전트</span>가 정해요.</p>
   <div class="ai" id="aiBox"><button class="obtn mbtn" id="bClaude" hidden>🤖 Claude 대결 다시 하기</button><span id="aiMsg">Claude 에이전트는 claude.ai에서 열었을 때 쓸 수 있어요.</span></div>
-  <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
+  <div class="duel" id="duel"></div></div>
+ <details class="more"><summary>자세한 분석 보기 — 민감도·임계점·검증 테스트</summary>
  <div class="box"><h3 id="senT">민감도 분석</h3>
   <p class="sub" style="margin:0">가정값을 하나씩 ±20% 바꿨을 때 제안 설계 500개의 생존율이 얼마나 흔들리는지, 1위 설계가 바뀌는지 보여줘요. 막대가 긴 가정일수록 계약 전에 실제로 확인해야 해요.</p>
   <div id="tornado" style="margin-top:12px"></div><p class="sub" id="senNote" style="margin:8px 0 0"></p></div>
- <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
  <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>
  <div class="box"><h3 id="testT">검증 테스트 16개</h3><p class="sub" style="margin:0">원작처럼 결과가 나올 때마다 검증 항목 16개를 자동으로 확인해요.</p><div class="tests" id="tests"></div></div>
- <details class="box"><summary style="cursor:pointer;color:var(--org);font:500 13px var(--mono);min-height:30px">계산식과 참고 자료</summary>
-  <ol class="ref">
-   <li><b>대기열</b> — 시간대별 도착률로 주문대와 바리스타를 M/M/c 대기행렬(Erlang C)로 계산하고, 용량을 넘으면 유체 근사. 기대 대기가 인내 시간을 넘으면 로지스틱 확률로 이탈. 픽업 대기 인원이 픽업 바 수용(폭 ÷ 0.55m)을 넘으면 혼잡도가 제조 시간을 늘려요.</li>
-   <li><b>좌석</b> — 필요 좌석 = 도착률 × 매장 이용 비율 × 체류시간(리틀의 법칙). 부족분의 절반은 테이크아웃 전환, 절반은 이탈.</li>
-   <li><b>동선</b> — 홀 면적(평수 × 3.3 × 0.7)에서 가구 면적을 뺀 여유 면적이 필요 통로보다 작으면 서비스 지연. 3D에서는 실제 배치로 통로 폭과 우회 거리를 측정해요(Robinson 격자 모델 방식).</li>
-   <li><b>재무</b> — 월 매출 = 처리 손님 × 객단가 × 30일 × 계절 × 위기 × 오픈 램프업(7개월) × 월별 잡음(±6%). 누적 현금 &lt; 0이면 파산, 36개월 버텨도 최근 6개월 적자거나 현금이 운영자금 절반 아래면 한계.</li>
-   <li><b>1만 개 스윕</b> — 설계안 500개 × 위기 20개, 같은 위기에는 같은 난수(공통 난수법).</li>
-   <li><b>개선 루프</b> — 가게 설계자는 이동 13가지 중 점수를 가장 올리는 수를 최대 3번 고르는 국소 탐색, 파산 설계자는 위기 1~2개 조합 190가지 중 상위 설계 하나라도 버틸 수 있는 것만 공격에 써요.</li>
-  </ol>
-  <p class="ref">참고: <a href="https://doi.org/10.1057/jos.2014.21">Robinson 외, Modelling without queues (2015)</a> · <a href="https://simpy.readthedocs.io/">SimPy</a> · <a href="https://arxiv.org/abs/1410.8603">레스토랑 생존분석 (arXiv 1410.8603)</a> · <a href="https://koreascience.kr/article/JAKO202411757681363.page">서울시 외식업종 상권 변화 예측 (2024)</a> · <a href="https://arxiv.org/abs/2508.14527">ScenGE (arXiv 2508.14527)</a> · <a href="https://blog.google/intl/ko-kr/company-news/inside-google/gdm-hackathon-2026-ten-thousand-stores/">원작 인터뷰</a></p>
  </details>
 </section>
 

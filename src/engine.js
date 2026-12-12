@@ -1,4 +1,4 @@
-/* 만 개의 가게 재현판 — 계산 엔진
+/* 창업 시뮬레이터 — 계산 엔진
    - 대기열: Erlang C(M/M/c) + 과부하 시 유체 근사, 대기 길면 이탈(로지스틱)
    - 좌석: Little의 법칙으로 필요 좌석 계산, 부족분은 테이크아웃 전환/이탈
    - 동선: 홀 여유 면적 → 서비스 시간 지연 계수, 픽업 대기 인원 > 픽업 바 수용 → 혼잡
@@ -75,7 +75,7 @@ var ENGINE = (function () {
       owner: o.owner != null ? o.owner : 300,
       loan: o.loan != null ? o.loan : 220,
       fixed: o.fixed != null ? o.fixed : 300,
-      dine: t.dine, dwell: t.dwell, s1: t.s1, s2: t.s2, patience: t.patience,
+      dine: o.dine != null ? o.dine : t.dine, dwell: o.dwell != null ? o.dwell : t.dwell, s1: t.s1, s2: t.s2, patience: t.patience,
       startMonth: 0
     };
     e.hall = e.pyeong * 3.3058 * 0.7;
@@ -104,18 +104,19 @@ var ENGINE = (function () {
   function finish(d, env) {
     if (!d.py) d.py = env.pyeong;
     d.hall = d.py * 3.3058 * 0.7;
-    d.seats = 2 * d.two + 4 * d.four + d.comm + d.bench;
-    var furn = d.two * 1.5 + d.four * 2.8 + d.comm * 0.7 + d.bench * 0.6;
+    d.six = d.six || 0;
+    d.seats = 2 * d.two + 4 * d.four + 6 * d.six + d.comm + d.bench;
+    var furn = d.two * 1.5 + d.four * 2.8 + d.six * 4.0 + d.comm * 0.7 + d.bench * 0.6;
     d.free = d.hall - 5.5 - d.pickW * 0.6 - (d.md ? 1.6 : 0) - furn;
     var need = 13 + d.pickW * 0.9;
     var r = d.free / need;
     d.spatial = d.spatialOverride || (r >= 1 ? 1 : 1 + (1 - r) * 0.9);
     d.walk = d.walkOverride || (10.5 + d.seats * 0.12 + (d.md ? 1.4 : 0) + Math.max(0, 1 - r) * 4);
-    d.key = [d.py, d.two, d.four, d.comm, d.bench, d.pickW, d.pos, d.bar, d.machine, d.md].join('|');
+    d.key = [d.py, d.two, d.four, d.six, d.comm, d.bench, d.pickW, d.pos, d.bar, d.machine, d.md].join('|');
     return d;
   }
   function feasible(d) { return d.free >= 5 && d.two >= 0 && d.four >= 0 && d.comm >= 0; }
-  function clone(d) { return { py: d.py, two: d.two, four: d.four, comm: d.comm, bench: d.bench, pickW: d.pickW, pos: d.pos, bar: d.bar, machine: d.machine, md: d.md, name: d.name }; }
+  function clone(d) { return { py: d.py, two: d.two, four: d.four, six: d.six || 0, comm: d.comm, bench: d.bench, pickW: d.pickW, pos: d.pos, bar: d.bar, machine: d.machine, md: d.md, name: d.name }; }
   var CURRENT = { two: 6, four: 1, comm: 4, bench: 3, pickW: 1.2, pos: 1, bar: 2, machine: 1, md: 1, name: '현재 안 (좌석 우선)' };
 
   function genDesigns(env, n) {
@@ -143,7 +144,7 @@ var ENGINE = (function () {
   }
   function describe(d) {
     var p = [d.py + '평'];
-    if (d.two) p.push('2인 테이블 ' + d.two); if (d.four) p.push('4인 ' + d.four);
+    if (d.two) p.push('2인 테이블 ' + d.two); if (d.four) p.push('4인 ' + d.four); if (d.six) p.push('6인 ' + d.six);
     if (d.comm) p.push('공용 바 ' + d.comm + '석'); if (d.bench) p.push('창가 벤치 ' + d.bench + '석');
     p.push('픽업 바 ' + d.pickW.toFixed(1) + 'm'); p.push('바리스타 ' + d.bar + '명');
     if (d.pos === 2) p.push('키오스크'); if (d.machine < 1) p.push('3그룹 머신'); if (d.md) p.push('굿즈 진열대');
