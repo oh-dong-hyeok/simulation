@@ -1087,8 +1087,10 @@ function drawScene() {
   const G = R.group; while (G.children.length) G.remove(G.children[0]);
   const box = (w, h, d, x, y, z, c, ec, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(x, y, z); G.add(m); if (ec) edgeOf(m, ec); return m; };
   box(W3 + 0.7, 0.14, D3 + 0.7, 0, -0.07, 0, '#fbfbfa', '#c9c9c2');
-  for (let x = -W3 / 2; x <= W3 / 2 + 0.01; x += 0.5) box(0.01, 0.002, D3, x, 0.002, 0, '#e4e4df');
-  for (let z = -D3 / 2; z <= D3 / 2 + 0.01; z += 0.5) box(W3, 0.002, 0.01, 0, 0.002, z, '#e4e4df');
+  // 바닥 격자: 0.5m 타일(옅은 바둑판) + 0.5m 보조선 + 1m 주선
+  for (let i = 0; i < W3 / 0.5; i++) for (let j = 0; j < D3 / 0.5; j++) if ((i + j) % 2 === 0) box(0.5, 0.001, 0.5, -W3 / 2 + 0.25 + i * 0.5, 0.001, -D3 / 2 + 0.25 + j * 0.5, '#e8e8e2');
+  for (let k = 0, x = -W3 / 2; x <= W3 / 2 + 0.01; x += 0.5, k++) box(k % 2 ? 0.012 : 0.022, 0.003, D3, x, 0.003, 0, k % 2 ? '#cdcdc6' : '#acaca4');
+  for (let k = 0, z = -D3 / 2; z <= D3 / 2 + 0.01; z += 0.5, k++) box(W3, 0.003, k % 2 ? 0.012 : 0.022, 0, 0.003, z, k % 2 ? '#cdcdc6' : '#acaca4');
   box(W3 + 0.1, 1.5, 0.08, 0, 0.75, -D3 / 2 - 0.04, '#f4f4f1', '#c4c4bd');
   box(0.08, 0.35, D3, -W3 / 2 - 0.04, 0.175, 0, '#f4f4f1', '#c4c4bd');
   box(0.08, 1.5, D3, W3 / 2 + 0.04, 0.75, 0, '#f4f4f1', '#c4c4bd');
