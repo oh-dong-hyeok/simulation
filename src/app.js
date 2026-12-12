@@ -329,7 +329,8 @@ function build3d() {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if ($('t3d').hidden || document.hidden) return;
       if (T.play) stepSim(dt);
-      if (T.flow && T.curves && T.curves.length) { const arr = T.flow.geometry.attributes.position.array, v = new THREE.Vector3(); T.flowPhase.forEach((p, i) => { p.t += p.v * dt; if (p.t > 1) p.t -= 1; T.curves[p.c].getPoint(p.t, v); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }); T.flow.geometry.attributes.position.needsUpdate = true; }
+      T.routeAcc = (T.routeAcc || 0) + dt; if (T.routeAcc > 0.5) { T.routeAcc = 0; updateRoutes(); }
+      if (T.flow && T.routes) { const arr = T.flow.geometry.attributes.position.array, v = new THREE.Vector3(); T.flowPhase.forEach((p, i) => { p.t += p.v * dt; if (p.t > 1) p.t -= 1; T.routes[p.r].curve.getPoint(p.t, v); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y + 0.02; arr[i * 3 + 2] = v.z; }); T.flow.geometry.attributes.position.needsUpdate = true; }
       if (T.revolve) { const p = R.cam.position, t = R.ctr.target, a = dt * 0.25, x = p.x - t.x, z = p.z - t.z; p.x = t.x + x * Math.cos(a) - z * Math.sin(a); p.z = t.z + x * Math.sin(a) + z * Math.cos(a); }
       if (T.swarm) R.swarmG.rotation.y += dt * 0.12;
       R.ctr.update(); R.renderer.render(R.scene, R.cam);
@@ -434,18 +435,7 @@ function drawScene() {
   }
   T.pickLab = chip('픽업 대기 0명', 'org'); G.add(T.pickLab);
   T.links = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.6 })); G.add(T.links);
-  // 바리스타에서 매장 곳곳으로 뻗는 부드러운 궤적과 그 위를 흐르는 점
-  T.curves = []; const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
-  const targets = [{ x: ENT.x, z: ENT.z }, P0.K, P0.A].concat(T.items.filter(i => i.seats).map(i => ({ x: i.x, z: i.z })));
-  for (let k = 0; k < 34; k++) {
-    const c0 = T.cones[k % T.cones.length].position, tg = k < targets.length ? targets[k] : { x: (rnd() - 0.5) * W3 * 0.9, z: (rnd() - 0.5) * D3 * 0.9 };
-    const s0 = new THREE.Vector3(c0.x, 0.55, c0.z), e0 = new THREE.Vector3(tg.x, 0.12, tg.z), mid = s0.clone().lerp(e0, 0.5); mid.y += 0.8 + s0.distanceTo(e0) * 0.18;
-    const cv = new THREE.QuadraticBezierCurve3(s0, mid, e0); T.curves.push(cv);
-    G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cv.getPoints(40)), new THREE.LineBasicMaterial({ color: new THREE.Color(C.org), transparent: true, opacity: 0.38 })));
-  }
-  T.flowN = 70; T.flowPhase = Array.from({ length: T.flowN }, (_, i) => ({ c: i % T.curves.length, t: rnd(), v: 0.05 + rnd() * 0.08 }));
-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(T.flowN * 3), 3));
-  T.flow = new THREE.Points(fg, new THREE.PointsMaterial({ color: new THREE.Color(C.org), size: 0.11, transparent: true, opacity: 0.9, map: T.glowTex || null, depthWrite: false })); G.add(T.flow);
+  T.routeG = new THREE.Group(); G.add(T.routeG); T.routeSig = '';
   T.path = new THREE.Group(); G.add(T.path); updatePath();
 }
 function updatePath() {
@@ -459,6 +449,35 @@ function updatePath() {
     }
   });
   T.pickLab.position.set(P.K.x - 1.0, 1.25, pk.z + 0.5);
+}
+/* 실제 손님 흐름: 최근 10분(시뮬레이션 시간) 동안 각 경로를 지난 손님 수만큼 굵게 */
+const ROUTE_NAMES = ['입구→주문', '주문→픽업', '픽업→좌석', '픽업→포장 퇴장', '좌석→퇴장', '대기 보고 이탈'];
+function updateRoutes() {
+  if (!T.routeG || !T.flowLog || !T.items.length) return;
+  const P = pathPts(T.items), seats = T.seats || [], S0 = seats.length ? { x: seats.reduce((s, p) => s + p.x, 0) / seats.length, z: seats.reduce((s, p) => s + p.z, 0) / seats.length } : P.A;
+  const out = { x: ENT.x + 0.2, z: ENT.z + 0.9 }, balk = { x: ENT.x - 1.0, z: ENT.z + 0.9 };
+  const ends = [[P.E, P.Q], [P.Q, P.K], [P.K, S0], [P.K, out], [S0, out], [P.E, balk]];
+  T.flowLog = T.flowLog.map(l => l.filter(t => T.t - t < 600));
+  const cnt = T.flowLog.map(l => l.length), sig = cnt.join(',') + '|' + ends.map(e => e[0].x.toFixed(1) + e[1].z.toFixed(1)).join('');
+  if (sig === T.routeSig) return; T.routeSig = sig;
+  const G = T.routeG; while (G.children.length) { const c = G.children.pop(); if (c.geometry) c.geometry.dispose(); }
+  T.routes = ends.map(([p, q], i) => {
+    const s = new THREE.Vector3(p.x, 0.06, p.z), e = new THREE.Vector3(q.x, 0.06, q.z), m = s.clone().lerp(e, 0.5); m.y += 0.35 + s.distanceTo(e) * 0.12 + i * 0.04;
+    const curve = new THREE.QuadraticBezierCurve3(s, m, e), n = cnt[i], gray = i === 5;
+    if (n > 0) {
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, Math.min(0.09, 0.012 + 0.014 * Math.sqrt(n)), 10, false), new THREE.MeshStandardMaterial({ color: new THREE.Color(gray ? '#8a8a84' : C.org), emissive: new THREE.Color(gray ? '#000000' : '#a33a00'), emissiveIntensity: 0.35, transparent: true, opacity: 0.7, roughness: 0.6 }));
+      G.add(tube);
+    } else G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(30)), new THREE.LineDashedMaterial({ color: new THREE.Color('#c9c9c2'), dashSize: 0.08, gapSize: 0.06 }))).children;
+    const lb = chip(`${ROUTE_NAMES[i]} ${n}명`, gray ? 'light' : n ? 'org' : 'light'); lb.scale.multiplyScalar(0.8); const mp = curve.getPoint(0.5); lb.position.set(mp.x, mp.y + 0.16, mp.z); G.add(lb);
+    return { curve, n };
+  });
+  G.children.forEach(c => { if (c.isLine && c.computeLineDistances) c.computeLineDistances(); });
+  // 흐르는 점: 경로마다 손님 수에 비례
+  const phases = []; T.routes.forEach((r, i) => { if (i === 5) return; for (let k = 0; k < Math.min(10, r.n); k++) phases.push({ r: i, t: k / Math.max(1, Math.min(10, r.n)), v: 0.12 }); });
+  T.flowPhase = phases;
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(Math.max(1, phases.length) * 3), 3));
+  T.flow = new THREE.Points(fg, new THREE.PointsMaterial({ color: new THREE.Color('#ff7a26'), size: 0.16, transparent: true, opacity: 0.95, map: T.glowTex || null, depthWrite: false })); G.add(T.flow);
+  $('flowNote').textContent = '흐름 선 굵기 = 최근 10분 손님 수 · 회색 = 대기 보고 이탈 · ' + ROUTE_NAMES.map((nm, i) => `${nm} ${cnt[i]}`).join(' · ');
 }
 function seatSpots() {
   const out = [], p = new THREE.Vector3();
@@ -551,7 +570,7 @@ function updateHud(quick) {
 /* 실시간 이산사건 시뮬레이션 */
 function resetSim() {
   if (!R) return; while (R.agentsG.children.length) R.agentsG.remove(R.agentsG.children[0]);
-  Object.assign(T, { agents: [], t: 0, nextArr: 0, posBusy: [], barBusy: [], orders: [], doneLog: [], qLog: [], cumLog: [], inflow: 0, done: 0, waits: [], live: null, lastSample: 0 });
+  Object.assign(T, { flowLog: [[], [], [], [], [], []], routeSig: '', agents: [], t: 0, nextArr: 0, posBusy: [], barBusy: [], orders: [], doneLog: [], qLog: [], cumLog: [], inflow: 0, done: 0, waits: [], live: null, lastSample: 0 });
   T.seats = seatSpots(); T.headG = T.headG || new THREE.SphereGeometry(0.1, 14, 10);
   T.mats = T.mats || { walk: new THREE.MeshLambertMaterial({ color: new THREE.Color(C.org), emissive: new THREE.Color('#5a2000') }), wait: new THREE.MeshLambertMaterial({ color: new THREE.Color('#ff8a3d'), emissive: new THREE.Color('#7a3000') }), jam: mat('#c43a1f'), out: mat('#4a4a46'), off: mat('#f9dcc8') };
   ['g1', 'g2'].forEach(id => $(id).innerHTML = '');
@@ -568,18 +587,20 @@ function stepSim(dt) {
     const expW = qn / d.pos * env.s1 * sp + T.orders.length / d.bar * env.s2 * d.machine * sp * P.svc;
     const a = { mesh: new THREE.Mesh(T.headG, T.mats.walk), x: ENT.x, z: ENT.z + 0.5, path: [], st: 'toQueue', t0: T.t, viaA: true };
     a.mesh.position.set(a.x, 0.16, a.z); a.mesh.castShadow = true; { const gw = glow(C.org, 0.42); gw.material.opacity = 0.45; a.mesh.add(gw); } R.agentsG.add(a.mesh); T.agents.push(a);
+    T.flowLog[expW > env.patience ? 5 : 0].push(T.t);
     if (expW > env.patience) { a.st = 'balk'; a.mesh.material = T.mats.out; a.path = [{ x: ENT.x - 0.4, z: ENT.z - 0.6 }, { x: ENT.x, z: ENT.z + 0.7 }]; }
   }
   const queue = T.agents.filter(a => a.st === 'toQueue' || a.st === 'queue');
   const qmax = Math.max(1, Math.floor((PP.A.x - PP.Q.x) / 0.42));
   queue.forEach((a, i) => { const slot = i <= qmax ? { x: PP.Q.x + i * 0.42, z: PP.Q.z } : { x: PP.A.x, z: Math.min(PP.Q.z + (i - qmax) * 0.42, D3 / 2 - 0.3) }; a.path = a.viaA ? [{ x: PP.A.x, z: Math.max(slot.z, PP.A.z) }, slot] : [slot]; });
-  T.posBusy = T.posBusy.filter(b => { if (T.t >= b.end) { b.a.st = 'toPick'; T.orders.push(b.a); return false; } return true; });
+  T.posBusy = T.posBusy.filter(b => { if (T.t >= b.end) { b.a.st = 'toPick'; T.orders.push(b.a); T.flowLog[1].push(T.t); return false; } return true; });
   while (T.posBusy.length < d.pos) { const h = queue.find(a => a.st === 'queue' && !a.serving); if (!h) break; h.serving = true; T.posBusy.push({ a: h, end: T.t + expo(env.s1 * sp * 60) }); }
   const pickers = T.agents.filter(a => a.st === 'toPick' || a.st === 'pickWait'), plen = Math.max(pk.d, pk.w), cap = Math.max(1, Math.floor(plen / 0.55));
   T.barBusy = T.barBusy.filter(b => {
     if (T.t < b.end) return true;
     const a = b.a; T.doneLog.push(T.t); T.done++; T.waits.push(T.t - a.t0); if (T.waits.length > 60) T.waits.shift();
     const free = Math.random() < env.dine ? T.seats.find(s => !s.used) : null;
+    T.flowLog[free ? 2 : 3].push(T.t);
     if (free) { free.used = a; a.seat = free; a.st = 'toSeat'; a.path = [{ x: free.x, z: free.z }]; a.leaveAt = T.t + expo(env.dwell * 60); }
     else { a.st = 'exit'; a.path = [{ x: PP.B.x, z: PP.B.z }, { x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
     a.mesh.material = T.mats.walk; return false;
@@ -592,7 +613,7 @@ function stepSim(dt) {
   while (T.barBusy.length < d.bar && T.orders.length) { const a = T.orders.shift(); T.barBusy.push({ a, end: T.t + expo(env.s2 * d.machine * sp * P.svc * 60 * (1 + 0.12 * Math.max(0, pickers.length - cap))) }); }
   const spd = 1.7 * dt;
   for (const a of T.agents) {
-    if (a.st === 'seated' && T.t >= a.leaveAt) { a.seat.used = null; a.st = 'exit'; a.path = [{ x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
+    if (a.st === 'seated' && T.t >= a.leaveAt) { T.flowLog[4].push(T.t); a.seat.used = null; a.st = 'exit'; a.path = [{ x: PP.E.x, z: PP.E.z }, { x: ENT.x, z: ENT.z + 0.7 }]; }
     const tg = a.path[0]; if (!tg) continue;
     const dx = tg.x - a.x, dz = tg.z - a.z, L = Math.hypot(dx, dz);
     if (L <= spd) {

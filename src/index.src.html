@@ -189,10 +189,11 @@ section.pane[hidden]{display:none}
     <div class="ovg ovr"><button class="mbtn" id="bBest">🏆 AI 추천</button><button class="mbtn obtn" id="bSwarm">⚡ 1만 개 군집</button><button class="mbtn" id="bExport">📦 3D 내보내기</button><button class="mbtn" id="bRevolve">⟳ 자동 회전</button><button class="mbtn" id="bIso">기본 시점</button></div>
    </div>
    <canvas id="c3d" tabindex="0" aria-label="3D 매장 평면도. 드래그로 회전, 가구 드래그로 이동"></canvas>
-   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요.</p></div>
+   <div class="info" id="info"><b id="infoT">매장 평면도 안내</b>왼쪽 드래그: 360° 회전 · 휠: 확대 · 가구 드래그: 배치 변경<p>주문대·픽업 바·진열대·테이블에 마우스를 올리면 16칸 LED 대기 버퍼와 병목 수치가 보여요. 키 1~6으로 피크 시나리오를 바로 바꿔요. 손님 도착 간격·주문 시간·제조 시간은 모두 지수분포로 뽑아요. 주황 흐름 선의 굵기는 최근 10분 동안 그 경로를 지난 손님 수예요.</p></div>
    <div class="keys"><span>드래그: 회전 · 가구 드래그: 이동(0.5m 격자) · 숫자 1~6: 시나리오 · P/B: 제안/기존 · R: 가구 회전</span><span id="keysR"></span></div>
    <div id="tip"></div>
   </div>
+  <div class="sbar" style="color:var(--mute)"><span id="flowNote">흐름 선 굵기 = 최근 10분 손님 수</span></div>
   <div class="sbar"><span id="sbL">시나리오 1 · 평시 점심 피크</span><span id="sbR">직원 2명 · 완료 0명 · 대기 0명</span></div>
   <div class="mets">
    <div class="met"><small>평균 대기 · 대기열 곡선</small><b id="m1">–</b><span class="d" id="m1d"></span><div class="s" id="m1s">상위 10% 대기 –</div><svg id="g1"></svg><div class="f"><span id="m1a">최대 대기열 –</span><span id="m1b">현재 대기 –</span></div></div>
