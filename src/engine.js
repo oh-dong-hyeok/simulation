@@ -79,14 +79,14 @@ var ENGINE = (function () {
       startMonth: 0
     };
     e.hall = e.pyeong * 3.3058 * 0.7;
-    e.rentPer = e.rent / e.pyeong; // 상권 임대료는 기준 평수(15평) 기준 → 평당 임대료
+    e.rentPer = e.rent / 15; // 상권 임대료는 15평 기준 → 평당 임대료
     e.ranges = normRanges(o.ranges);
     e.wageHour = e.wage * 1.35 / 10000;
     return e;
   }
 
   /* ---------- 설계 범위 ---------- */
-  var DEFAULT_RANGES = { py: [10, 25], two: [0, 10], four: [0, 4], comm: [0, 10], bench: [0, 6], pickW: [1.2, 4.2], bar: [1, 4], pos: true, machine: true, md: true };
+  var DEFAULT_RANGES = { py: [15, 30], two: [0, 10], four: [0, 4], comm: [0, 10], bench: [0, 6], pickW: [1.2, 4.2], bar: [1, 4], pos: true, machine: true, md: true };
   function normRanges(r) {
     r = r || {}; var o = {};
     Object.keys(DEFAULT_RANGES).forEach(function (k) {
