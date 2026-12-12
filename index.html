@@ -288,6 +288,8 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .row .v{font:12px var(--mono);color:var(--mute);text-align:right}
 .stack3{display:flex;height:20px;border-radius:4px;overflow:hidden}.stack3 i{display:block;height:100%}
 .duel{display:grid;gap:8px;margin-top:10px}
+.ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}.ai span{font:12px var(--mono);color:var(--mute)}
+.card .why{font-size:13px;color:var(--ink);background:var(--panel);border-left:3px solid var(--org);padding:4px 8px;margin-top:6px;border-radius:4px}
 .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--soft)}
 .card .who{font:700 11px var(--mono);padding:4px 8px;border-radius:6px;white-space:nowrap}
 .card.a .who{background:var(--dead);color:#fff}.card.d .who{background:var(--org);color:#fff}
@@ -306,7 +308,8 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
  <div class="big" id="bigNums"></div>
  <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
-  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 AI 언어모델 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
+  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 계산은 프로그램이 하고, 무엇을 고를지는 <span id="duelWho">규칙 기반 탐색</span>이 정해요.</p>
+  <div class="ai" id="aiBox"><button class="obtn mbtn" id="bClaude" hidden>🤖 Claude 에이전트로 대결하기</button><button class="mbtn" id="bRule" hidden>규칙 기반으로 되돌리기</button><span id="aiMsg">Claude 에이전트는 claude.ai에서 열었을 때 쓸 수 있어요.</span></div>
   <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
  <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
  <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>
@@ -742,7 +745,7 @@ var ENGINE = (function () {
     HOURS: HOURS, CRISES: CRISES, FX: FX, DISTRICTS: DISTRICTS, TYPES: TYPES, CURRENT: CURRENT,
     makeEnv: makeEnv, genDesigns: genDesigns, finish: finish, clone: clone, describe: describe, buildCache: buildCache,
     simulate: simulate, sweep: sweep, score: score, improve: improve, memoScore: memoScore,
-    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile
+    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile, MOVES: MOVES, feasible: feasible
   };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
@@ -1420,8 +1423,9 @@ function renderDuel() {
   $('spec').innerHTML = `<div><h4>기존 안</h4>${specList(d0)}<p class="mono" style="font-size:12px;color:var(--mute);margin:6px 0 0">위기 20개 점수 ${Math.floor(E.score(d0, env))} / 40</p></div><div style="border-color:var(--org)"><h4>제안 안</h4>${specList(d1)}<p class="mono" style="font-size:12px;color:var(--mute);margin:6px 0 0">위기 20개 점수 ${Math.floor(E.score(d1, env))} / 40</p></div>`;
   const res = r => r.status === 'collapsed' ? `<b style="color:#c43a1f">${r.month}개월 차 파산</b>` : `<b style="color:var(--org)">36개월 ${ST[r.status]}</b> · 누적 현금 ${won(r.cash)}`;
   $('duel').innerHTML = du.log.map(l => l.who === 'attack'
-    ? `<div class="card a"><span class="who">${l.round}라운드 파산 설계자</span><div><p>${l.list.map(c => esc(E.CRISES[c].name)).join(' + ')}</p><p class="res">→ 현재 설계 ${res(l.res)}</p></div></div>`
-    : `<div class="card d"><span class="who">${l.round}라운드 가게 설계자</span><div><p>${l.moves.length ? esc(l.moves.join(' → ')) : '더 나은 수가 없음 — 이 설계로 확정'}</p><p class="res">→ 같은 위기에서 ${res(l.res)}</p></div></div>`).join('');
+    ? `<div class="card a"><span class="who">${l.round}라운드 파산 설계자${du.ai ? ' · Claude' : ''}</span><div><p>${l.list.map(c => esc(E.CRISES[c].name)).join(' + ')}</p><p class="res">→ 현재 설계 ${res(l.res)}</p>${l.why ? `<div class="why">${esc(l.why)}</div>` : ''}</div></div>`
+    : `<div class="card d"><span class="who">${l.round}라운드 가게 설계자${du.ai ? ' · Claude' : ''}</span><div><p>${l.moves.length ? esc(l.moves.join(' → ')) : '더 나은 수가 없음 — 이 설계로 확정'}</p><p class="res">→ 같은 위기에서 ${res(l.res)}</p>${l.why ? `<div class="why">${esc(l.why)}</div>` : ''}</div></div>`).join('');
+  $('duelWho').textContent = du.ai ? 'Claude 에이전트' : '규칙 기반 탐색';
   const first = du.log[0], d1st = du.log.filter(l => l.who === 'defend')[0];
   $('duelT').textContent = first.res.status === 'collapsed' && first.res.month < 34 && d1st && d1st.res.status !== 'collapsed' ? `${first.res.month}개월 만에 망하던 가게가, 설계를 바꾸자 36개월을 버텼어요` : '파산 설계자 vs 가게 설계자';
 }
@@ -1510,6 +1514,81 @@ function renderTests() {
   $('testT').textContent = `검증 테스트 ${n} / 16 통과`;
   $('tests').innerHTML = S.tests.map((x, i) => `<div class="test"><b class="${x.pass ? '' : 'f'}">${x.pass ? '통과' : '실패'}</b><span>${String(i + 1).padStart(2, '0')}. ${esc(x.name)}${x.note ? ` <span class="mono" style="color:var(--mute);font-size:11px">${esc(x.note)}</span>` : ''}</span></div>`).join('');
 }
+
+/* ---------- Claude 에이전트 대결 ---------- */
+let SAMPLE = null, aiBusy = false;
+(async () => {
+  try { SAMPLE = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { SAMPLE = null; }
+  if (SAMPLE) { $('bClaude').hidden = false; $('aiMsg').textContent = '버튼을 누르면 Claude가 두 에이전트 역할을 맡아 3라운드를 진행해요. 처음 한 번은 사용 동의 창이 떠요.'; }
+})();
+function specText(d) {
+  return `2인 테이블 ${d.two}개, 4인 테이블 ${d.four}개, 공용 바 ${d.comm}석, 창가 벤치 ${d.bench}석(총 ${d.seats}석), 픽업 바 ${d.pickW.toFixed(1)}m, 피크 바리스타 ${d.bar}명, 키오스크 ${d.pos === 2 ? '있음' : '없음'}, 3그룹 머신 ${d.machine < 1 ? '있음' : '없음'}, 굿즈 진열대 ${d.md ? '있음' : '없음'}, 홀 여유 ${d.free.toFixed(1)}㎡`;
+}
+const resText = r => r.status === 'collapsed' ? `${r.month}개월 차 파산` : `36개월 ${ST[r.status]}, 누적 현금 ${Math.round(r.cash)}만 원`;
+function parseJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (e) { return null; } }
+function applyMoves(d, labels) {
+  let cur = E.finish(E.clone(d), S.env); const applied = [], skipped = [];
+  for (const lb of labels || []) {
+    const mv = E.MOVES.find(m => m.label === lb);
+    if (!mv || !mv.ok(cur)) { skipped.push(lb); continue; }
+    const n = E.clone(cur); mv.ap(n); E.finish(n, S.env);
+    if (!E.feasible(n)) { skipped.push(lb); continue; }
+    cur = n; applied.push(lb);
+  }
+  return { d: cur, applied, skipped };
+}
+async function claudeDuel() {
+  if (!SAMPLE || aiBusy || !S.ref) return;
+  aiBusy = true; $('bClaude').disabled = true;
+  const env = S.env, ref = S.ref, crisisList = E.CRISES.map((c, i) => i ? `${i}: ${c.name}` : null).filter(Boolean).join('\n');
+  const moveList = E.MOVES.map(m => '- ' + m.label).join('\n');
+  let cur = E.finish(E.clone(S.designs[0]), env); const log = [], hist = [];
+  const say = t => { $('aiMsg').textContent = t; };
+  try {
+    for (let r = 1; r <= 3; r++) {
+      say(`${r}라운드 · Claude(파산 설계자)가 위기 조합을 고르는 중…`);
+      const atkTool = { name: 'test_crisis', description: '위기 번호 1~2개 조합을 현재 가게 설계에 적용해 36개월 결과를 계산한다. beatable=false면 어떤 설계로도 못 버티는 조합이라 공격에 쓸 수 없다.',
+        inputSchema: { type: 'object', properties: { crises: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 19 }, minItems: 1, maxItems: 2 } }, required: ['crises'] },
+        execute: inp => { const cb = [...new Set((inp.crises || []).filter(x => x >= 1 && x <= 19))].slice(0, 2); if (!cb.length) throw new Error('위기 번호를 1~19로 주세요');
+          const rr = E.simulate(cur, E.compose(cb), env, 7777), beat = ref.some(d => E.simulate(d, E.compose(cb), env, 7777).status !== 'collapsed');
+          return { crises: cb, result: rr.status, month: rr.month, cash_10k_won: Math.round(rr.cash), beatable: beat }; } };
+      const atkPrompt = `너는 카페 창업 시뮬레이터의 "파산 설계자" 에이전트야. 목표: 아래 가게를 가장 빨리 망하게 하는 위기 조합(1~2개)을 고르는 것.\n규칙: test_crisis 도구로 후보를 직접 시험하고, beatable=true인 조합만 고를 수 있어. 5~10번 정도 시험한 뒤 결정해.\n\n상권: ${E.DISTRICTS.find(x => x.id === env.district).name}, 일 잠재 고객 ${env.D}명, 월 임대료 ${env.rent}만 원\n현재 가게 설계: ${specText(cur)}\n\n위기 목록:\n${crisisList}\n\n마지막 답은 JSON 하나만: {"crises":[번호,...],"reason":"왜 이 조합이 이 가게에 치명적인지 한국어 2문장 이내"}`;
+      const ra = await SAMPLE(atkPrompt, { tools: [atkTool], modelTier: 'default', cache: false });
+      const ja = parseJSON(ra.text) || {};
+      let cb = [...new Set((ja.crises || []).filter(x => x >= 1 && x <= 19))].slice(0, 2);
+      if (!cb.length || !ref.some(d => E.simulate(d, E.compose(cb), env, 7777).status !== 'collapsed')) { const fb = E.attack(cur, env, ref, {}); cb = fb.list; ja.reason = (ja.reason ? ja.reason + ' ' : '') + '(고른 조합이 규칙에 안 맞아 규칙 기반 공격으로 대신했어요)'; }
+      const atkRes = E.simulate(cur, E.compose(cb), env, 7777);
+      log.push({ who: 'attack', round: r, list: cb, res: atkRes, why: ja.reason || '' }); hist.push(cb);
+      S.duel = { design: cur, log: log.slice(), ai: true }; renderDuel();
+
+      say(`${r}라운드 · Claude(가게 설계자)가 설계를 고치는 중…`);
+      const defTool = { name: 'try_moves', description: '설계 변경 수를 순서대로 현재 설계에 적용해, 지금까지 나온 공격 조합들에서의 결과와 위기 20개 점수(40점 만점), 평시 피크 대기(초)를 계산한다. 적용 불가한 수는 skipped에 돌려준다.',
+        inputSchema: { type: 'object', properties: { moves: { type: 'array', items: { type: 'string' }, maxItems: 5 } }, required: ['moves'] },
+        execute: inp => { const t = applyMoves(cur, inp.moves);
+          return { applied: t.applied, skipped: t.skipped, design: specText(t.d), vs_attacks: hist.map(h => ({ crises: h, result: resText(E.simulate(t.d, E.compose(h), env, 7777)) })), score_of_40: Math.floor(E.score(t.d, env)), peak_wait_sec: Math.round(E.simulate(t.d, E.FX[0], env, 1000).peakW * 60) }; } };
+      const defPrompt = `너는 카페 창업 시뮬레이터의 "가게 설계자" 에이전트야. 목표: 파산 설계자의 공격을 버티도록 가게 설계를 최대 4수까지 바꾸는 것.\n조건: 평시 피크 대기는 180초 이하로 지켜야 하고(지금보다 나빠지면 안 됨), 위기 20개 점수도 떨어뜨리지 마. try_moves 도구로 여러 조합을 시험해본 뒤 결정해. 바꿀 필요가 없으면 빈 목록을 내.\n\n현재 설계: ${specText(cur)}\n현재 평시 피크 대기: ${Math.round(E.simulate(cur, E.FX[0], env, 1000).peakW * 60)}초, 위기 20개 점수: ${Math.floor(E.score(cur, env))}/40\n지금까지의 공격: ${hist.map(h => h.map(c => E.CRISES[c].name).join(' + ') + ' → ' + resText(E.simulate(cur, E.compose(h), env, 7777))).join(' / ')}\n\n쓸 수 있는 수(라벨 그대로 써):\n${moveList}\n\n마지막 답은 JSON 하나만: {"moves":["라벨",...],"reason":"왜 이렇게 고쳤는지 한국어 2문장 이내"}`;
+      const rd = await SAMPLE(defPrompt, { tools: [defTool], modelTier: 'default', cache: false });
+      const jd = parseJSON(rd.text) || {};
+      const t = applyMoves(cur, (jd.moves || []).slice(0, 4));
+      const w0 = E.simulate(cur, E.FX[0], env, 1000).peakW, w1 = E.simulate(t.d, E.FX[0], env, 1000).peakW;
+      let moves = t.applied, why = jd.reason || '';
+      if (moves.length && w1 > Math.max(3, w0) + 1e-9) { moves = []; why += ' (피크 대기 기준을 넘겨서 이번 수는 적용하지 않았어요)'; }
+      else cur = t.d;
+      cur.name = '제안 안 (Claude 설계)';
+      log.push({ who: 'defend', round: r, moves, res: E.simulate(cur, E.compose(cb), env, 7777), why, design: E.finish(E.clone(cur), env) });
+      S.duel = { design: cur, log: log.slice(), ai: true }; renderDuel();
+      if (!moves.length && r > 1) break;
+    }
+    S.duel = { design: E.finish(cur, env), log, ai: true }; renderDuel(); build3d();
+    say('Claude 대결이 끝났어요. 3D 매장의 제안 안도 Claude가 고친 설계로 바뀌었어요.');
+    $('bRule').hidden = false;
+  } catch (e) {
+    say(e && e.code === 'rate_limited' ? '요청이 많아 잠시 막혔어요. 조금 뒤에 다시 눌러주세요.' : e && e.code === 'not_granted' ? 'Claude 사용이 허용되지 않았어요.' : 'Claude 대결 중 오류가 났어요: ' + (e && e.message || e));
+    if (e && e.code === 'not_granted') $('bClaude').hidden = true;
+  } finally { aiBusy = false; $('bClaude').disabled = false; }
+}
+$('bClaude').onclick = claudeDuel;
+$('bRule').onclick = () => { S.duel = E.duel(S.designs[0], S.env, 3, S.ref); S.duel.design = E.finish(S.duel.design, S.env); renderDuel(); build3d(); $('bRule').hidden = true; $('aiMsg').textContent = '규칙 기반 결과로 되돌렸어요.'; };
 
 /* ---------- CSV ---------- */
 $('csvBtn').onclick = () => {

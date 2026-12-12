@@ -288,6 +288,8 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .row .v{font:12px var(--mono);color:var(--mute);text-align:right}
 .stack3{display:flex;height:20px;border-radius:4px;overflow:hidden}.stack3 i{display:block;height:100%}
 .duel{display:grid;gap:8px;margin-top:10px}
+.ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}.ai span{font:12px var(--mono);color:var(--mute)}
+.card .why{font-size:13px;color:var(--ink);background:var(--panel);border-left:3px solid var(--org);padding:4px 8px;margin-top:6px;border-radius:4px}
 .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--soft)}
 .card .who{font:700 11px var(--mono);padding:4px 8px;border-radius:6px;white-space:nowrap}
 .card.a .who{background:var(--dead);color:#fff}.card.d .who{background:var(--org);color:#fff}
@@ -306,7 +308,8 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
  <div class="big" id="bigNums"></div>
  <div class="box"><h3 id="duelT">파산 설계자 vs 가게 설계자</h3>
-  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 원작은 AI 언어모델 에이전트, 여기서는 규칙 기반 탐색이에요.</p>
+  <p class="sub" style="margin:0">파산 설계자는 "어떤 설계로든 버틸 수는 있는 위기 조합" 중 현재 안에 가장 치명적인 것을 고르고, 가게 설계자는 좌석·픽업 바·인력·장비를 한 수씩 바꿔 대응해요. 계산은 프로그램이 하고, 무엇을 고를지는 <span id="duelWho">규칙 기반 탐색</span>이 정해요.</p>
+  <div class="ai" id="aiBox"><button class="obtn mbtn" id="bClaude" hidden>🤖 Claude 에이전트로 대결하기</button><button class="mbtn" id="bRule" hidden>규칙 기반으로 되돌리기</button><span id="aiMsg">Claude 에이전트는 claude.ai에서 열었을 때 쓸 수 있어요.</span></div>
   <div class="spec" id="spec"></div><div class="duel" id="duel"></div></div>
  <div class="box"><h3>상태 분포</h3><div class="rows" id="stack"></div></div>
  <div class="box"><h3 id="cliffTitle">임계점 리포트</h3><p class="sub" id="cliffLead" style="margin:0 0 6px"></p><svg id="cliffSvg" role="img" aria-label="일 잠재 고객 수에 따른 1위 설계와 하루 판매량"></svg><ul id="checklist" style="padding-left:20px;margin:8px 0 0"></ul></div>

@@ -413,7 +413,7 @@ var ENGINE = (function () {
     HOURS: HOURS, CRISES: CRISES, FX: FX, DISTRICTS: DISTRICTS, TYPES: TYPES, CURRENT: CURRENT,
     makeEnv: makeEnv, genDesigns: genDesigns, finish: finish, clone: clone, describe: describe, buildCache: buildCache,
     simulate: simulate, sweep: sweep, score: score, improve: improve, memoScore: memoScore,
-    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile
+    duel: duel, attack: attack, compose: compose, cliff: cliff, hourEval: hourEval, lookup: lookup, profile: profile, MOVES: MOVES, feasible: feasible
   };
 })();
 if (typeof module !== 'undefined') module.exports = ENGINE;
