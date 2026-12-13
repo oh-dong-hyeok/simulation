@@ -302,6 +302,9 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .test b.f{background:#fde9e5;color:#c43a1f}
 .ref{font-size:14px}.ref li{margin:4px 0}
 /* 바뀐 점 */
+.minis{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:14px}.minis .mn{grid-column:1/-1;margin:0;font-size:12px;color:var(--mute)}.minis .arrow{text-align:center;font:700 20px var(--mono);color:var(--org)}
+.mini{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)}.mini .mh{display:flex;justify-content:space-between;gap:8px;font-size:13px}.mini .mh span{font:11px var(--mono);color:var(--mute)}.mini svg{width:100%;height:auto;display:block;max-height:260px}
+@media(max-width:620px){.minis{grid-template-columns:1fr}.minis .arrow{transform:rotate(90deg)}}
 .chgGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}@media(max-width:760px){.chgGrid{grid-template-columns:1fr}}
 .ct{width:100%;border-collapse:collapse;font-size:14px}.ct th{font:500 11px var(--mono);color:var(--mute);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
 .ct td{padding:7px 8px;border-bottom:1px solid var(--line)}.ct td.n{font:500 14px var(--mono);text-align:right;white-space:nowrap}.ct tr.same td{color:#a0a7b4}.ct tr.ch td{background:var(--orgs)}.ct tr.ch td:first-child{box-shadow:inset 3px 0 0 var(--org);font-weight:600}
@@ -329,6 +332,7 @@ details.more[open]>summary{border-style:solid}
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
  <div class="box chg"><h3>이 가게는 무엇이 바뀌었나</h3>
   <p class="sub" style="margin:0 0 10px">처음 설계(기존 안)와 에이전트가 고친 설계(제안 안)를 나란히 놓았어요. 색이 칠해진 줄이 바뀐 항목이에요.</p>
+  <div class="minis" id="miniPlans"></div>
   <div class="chgGrid"><div id="chgTbl"></div><div id="chgRes"></div></div>
   <div id="chgCrisis"></div></div>
  <div class="box"><h3>가게 1만 개 전체로 보면</h3><p class="sub" style="margin:0 0 6px">설계안 500개 × 위기 20개를 모두 고친 뒤 다시 돌린 결과예요.</p><div class="big" id="bigNums"></div><div class="rows" id="stack"></div></div>

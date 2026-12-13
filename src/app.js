@@ -724,7 +724,7 @@ function person(mt) { // 체스 폰(쫄병) 모형
     T.pawnG = { body: new THREE.LatheGeometry(pr, 32), head: new THREE.SphereGeometry(0.125, 24, 18) };
   }
   const g = new THREE.Group(), b = new THREE.Mesh(T.pawnG.body, mt), h = new THREE.Mesh(T.pawnG.head, mt);
-  h.position.y = 0.66; b.castShadow = h.castShadow = true; g.add(b, h); g.scale.setScalar(1.45); g.userData.paint = [b, h];
+  h.position.y = 0.66; b.castShadow = h.castShadow = true; g.add(b, h); g.scale.setScalar(1.15); g.userData.paint = [b, h];
   return g;
 }
 function paint(a, mt) { if (a.mt === mt) return; a.mt = mt; a.mesh.userData.paint.forEach(c => { c.material = mt; }); }
@@ -858,10 +858,52 @@ $('bExport').onclick = () => {
 function specList(d) {
   return `<ul><li>매장 ${d.py}평 · 좌석 ${d.seats}석 — ${[d.two ? '2인 ' + d.two : '', d.four ? '4인 ' + d.four : '', d.comm ? '공용 바 ' + d.comm + '석' : '', d.bench ? '창가 벤치 ' + d.bench + '석' : ''].filter(Boolean).join(', ') || '없음'}</li><li>픽업 바 ${d.pickW.toFixed(1)}m · 홀 여유 ${d.free.toFixed(1)}㎡</li><li>바리스타 피크 ${d.bar}명${d.pos === 2 ? ' · 키오스크' : ''}${d.machine < 1 ? ' · 3그룹 머신' : ''}</li><li>${d.md ? '굿즈 진열대 있음' : '굿즈 진열대 없음'}</li></ul>`;
 }
+/* 기존 안 vs 제안 안 작은 평면도 (아이소메트릭 SVG) */
+function isoPlan(items, hl, title, sub) {
+  const k = 0.866, P = (x, y, z) => [(x - z) * k, (x + z) * 0.5 - y];
+  const boxes = [], add = (x, z, w, d, h, fill, stroke) => boxes.push({ x, z, w, d, h, fill, stroke });
+  const W0 = '#ffffff', ED = '#9aa3b2', HL = C.org;
+  for (const o of items) {
+    if (o.k === 'void') continue;
+    const on = hl.has(o.k), f = on ? HL : o.k === 'pos' || o.k === 'pick' ? '#e9eef7' : W0, st = on ? '#14264d' : ED;
+    add(o.x, o.z, o.w, o.d, Math.min(o.h || 0.7, 1.2), f, st);
+    if (TBL(o.k)) { const per = o.seats / 2, ax = !chairX(o); for (let s2 = 0; s2 < o.seats; s2++) { const side = s2 % 2 ? 1 : -1, off = (Math.floor(s2 / 2) - (per - 1) / 2) * 0.6; ax ? add(o.x + off, o.z + side * (o.d / 2 + 0.22), 0.36, 0.36, 0.42, on ? '#5b78b3' : '#f1f3f7', st) : add(o.x + side * (o.w / 2 + 0.22), o.z + off, 0.36, 0.36, 0.42, on ? '#5b78b3' : '#f1f3f7', st); } }
+  }
+  boxes.sort((a, b) => (a.x + a.z) - (b.x + b.z));
+  const V = voidRect(), xL = -W3 / 2, xR = W3 / 2, zB = -D3 / 2, zF = D3 / 2;
+  const outline = !V ? [[xL, zB], [xR, zB], [xR, zF], [xL, zF]] : CFG.shape === 'g' ? [[xL, zB], [xR, zB], [xR, zF], [V.x1, zF], [V.x1, V.z0], [xL, V.z0]] : [[xL, zB], [V.x0, zB], [V.x0, V.z1], [xR, V.z1], [xR, zF], [xL, zF]];
+  const pts = outline.map(([x, z]) => P(x, 0, z)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minX = Math.min(...xs) - 0.6, maxX = Math.max(...xs) + 0.6, minY = Math.min(...ys) - 1.6, maxY = Math.max(...ys) + 0.8;
+  const pp = a => a.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+  let g = `<polygon points="${pp(pts)}" fill="#f6f8fb" stroke="#b9c2d0" stroke-width="0.05"/>`;
+  const segs = pathPts(items).segs; g += segs.map(([a, b]) => { const p1 = P(a.x, 0, a.z), p2 = P(b.x, 0, b.z); return `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${C.org}" stroke-width="0.07" stroke-dasharray="0.25 0.18" opacity=".55"/>`; }).join('');
+  for (const b of boxes) {
+    const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h;
+    const top = [P(x0, h, z0), P(x1, h, z0), P(x1, h, z1), P(x0, h, z1)], right = [P(x1, 0, z0), P(x1, 0, z1), P(x1, h, z1), P(x1, h, z0)], front = [P(x0, 0, z1), P(x1, 0, z1), P(x1, h, z1), P(x0, h, z1)];
+    const sw = 'stroke="' + b.stroke + '" stroke-width="0.03" stroke-linejoin="round"';
+    g += `<polygon points="${pp(right)}" fill="${b.fill}" ${sw} style="filter:brightness(.86)"/><polygon points="${pp(front)}" fill="${b.fill}" ${sw} style="filter:brightness(.93)"/><polygon points="${pp(top)}" fill="${b.fill}" ${sw}/>`;
+  }
+  const e = P(ENT.x, 0, ENT.z + 0.5); g += `<text x="${e[0]}" y="${e[1] + 0.5}" font-size="0.55" text-anchor="middle" fill="${C.org}" font-weight="700">▲ 입구</text>`;
+  return `<div class="mini"><div class="mh"><b>${title}</b><span>${sub}</span></div><svg viewBox="${minX.toFixed(2)} ${minY.toFixed(2)} ${(maxX - minX).toFixed(2)} ${(maxY - minY).toFixed(2)}" role="img" aria-label="${title} 평면도">${g}</svg></div>`;
+}
+function renderMiniPlans(d0, d1) {
+  const keep = { W3, D3, SC, ENT };
+  setSize(d0.py); const i0 = layout(d0); setSize(d1.py); const i1 = layout(d1); // 평수가 달라도 각자 크기로
+  const cnt = (items, k) => items.filter(o => o.k === k).length;
+  const kinds = ['two', 'four', 'six', 'comm', 'bench', 'pick', 'md', 'pos'], hl = new Set();
+  for (const k of kinds) { const a = i0.filter(o => o.k === k), b = i1.filter(o => o.k === k); if (a.length !== b.length || a.some((o, i) => b[i] && (Math.abs(o.w - b[i].w) > 1e-6 || Math.abs(o.d - b[i].d) > 1e-6))) hl.add(k); }
+  if (d0.bar !== d1.bar || d0.pos !== d1.pos) hl.add('pos'); if (d0.machine !== d1.machine || Math.abs(d0.pickW - d1.pickW) > 1e-6) hl.add('pick');
+  const sub = d => `${d.py}평 · 좌석 ${d.seats}석 · 바리스타 ${d.bar}명`;
+  setSize(d0.py); const a = isoPlan(i0, new Set(), '기존 안', sub(d0));
+  setSize(d1.py); const b = isoPlan(i1, hl, '제안 안', sub(d1));
+  W3 = keep.W3; D3 = keep.D3; SC = keep.SC; ENT = keep.ENT;
+  $('miniPlans').innerHTML = a + '<div class="arrow">→</div>' + b + `<p class="mn">${hl.size ? '남색으로 칠한 가구가 바뀐 부분이에요.' : '가구 배치는 같고, 평수·인력 같은 숫자만 바뀌었어요.'} 점선은 손님 동선(입구 → 주문 → 픽업 → 퇴장)이에요.</p>`;
+}
 /* 바뀐 점: 설계 항목 표 + 결과 비교 막대 + 위기 20개 칸 */
 function renderChange() {
   if (!S.duel || !S.env) { $('chgTbl').innerHTML = '<p class="sub">대결이 끝나면 보여드려요.</p>'; $('chgRes').innerHTML = $('chgCrisis').innerHTML = ''; return; }
   const env = S.env, d0 = E.finish(E.clone(S.designs[0]), env), d1 = E.finish(E.clone(S.duel.design), env);
+  try { renderMiniPlans(d0, d1); } catch (e) { $('miniPlans').innerHTML = ''; }
   const yn = v => v ? '있음' : '없음';
   const rows = [['매장 크기', d => d.py + '평', d => d.py], ['2인 테이블', d => d.two + '개', d => d.two], ['4인 테이블', d => d.four + '개', d => d.four], ['6인 테이블', d => (d.six || 0) + '개', d => d.six || 0],
     ['공용 바', d => d.comm + '석', d => d.comm], ['창가 벤치', d => d.bench + '석', d => d.bench], ['전체 좌석', d => d.seats + '석', d => d.seats], ['픽업 바 폭', d => d.pickW.toFixed(1) + 'm', d => d.pickW],
