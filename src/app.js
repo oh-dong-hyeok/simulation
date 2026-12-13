@@ -63,7 +63,7 @@ async function run() {
   const before = new Array(10000);
   for (let i = 0; i < 500; i += 25) {
     for (let j = i; j < i + 25; j++) for (let c = 0; c < 20; c++) before[c * 500 + j] = E.simulate(designs[j], E.FX[c], env, 1000 + c);
-    const n = fmt((i + 25) * 20); $('k1').textContent = n + ' / 10,000'; $('wfTag').textContent = `● ${n} / 10,000 병렬 실행`;
+    const n = fmt((i + 25) * 20); $('k1').textContent = n + ' / 10,000'; $('wfTag').textContent = `${n} / 10,000 병렬 실행`;
     prog(0.02 + 0.13 * (i + 25) / 500, `기존 설계 36개월 엔진 실행… ${n} / 10,000`); await tick(); if (my !== S.run) return;
   }
   S.before = before; S.after = S.afterRes = S.duel = S.cliff = S.tests = S.sen = null; renderSen();
@@ -180,8 +180,8 @@ $('runGo').onclick = () => { const v = +$('runNo').value; if (v >= 1 && v <= 100
 $('bResweep').onclick = () => run();
 let tourT = null;
 $('tour').onclick = () => {
-  if (tourT) { clearInterval(tourT); tourT = null; $('tour').textContent = '▶ 자동 둘러보기'; return; }
-  $('tour').textContent = '■ 멈춤';
+  if (tourT) { clearInterval(tourT); tourT = null; $('tour').textContent = '자동 둘러보기'; return; }
+  $('tour').textContent = '멈춤';
   tourT = setInterval(() => { if (!S.afterRes || $('tmx').hidden) return; let k, n = 0; do { k = Math.floor(Math.random() * 10000); } while (!passes(k) && n++ < 400); selectRun(k); }, 1800);
 };
 function selectRun(k) {
@@ -215,7 +215,7 @@ function drawCash(cv, a, bep) {
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const mn = Math.min(...a, 0), mx = Math.max(...a, 0), X = m => 8 + (w - 16) * m / 35, Y = v => 10 + (h - 26) * (1 - (v - mn) / (mx - mn || 1));
   g.strokeStyle = C.line; g.beginPath(); g.moveTo(8, Y(0)); g.lineTo(w - 8, Y(0)); g.stroke();
-  g.fillStyle = C.mute; g.font = '10px "JetBrains Mono", monospace'; g.fillText('1개월 (' + won(a[0]) + ')', 8, h - 4); g.fillText(a.length + '개월', w - 40, h - 4);
+  g.fillStyle = C.mute; g.font = '10px "IBM Plex Sans KR", sans-serif'; g.fillText('1개월 (' + won(a[0]) + ')', 8, h - 4); g.fillText(a.length + '개월', w - 40, h - 4);
   g.strokeStyle = C.org; g.lineWidth = 2; g.beginPath(); a.forEach((v, m) => m ? g.lineTo(X(m), Y(v)) : g.moveTo(X(m), Y(v))); g.stroke();
   if (bep >= 0) { g.fillStyle = C.org; g.beginPath(); g.arc(X(bep), Y(a[bep]), 3.5, 0, 7); g.fill(); }
 }
@@ -328,7 +328,7 @@ function peakMetrics(base, items) {
 let R = null;
 function mat(c, o) { const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.88, metalness: 0 }); if (o != null) { m.transparent = true; m.opacity = o; m.depthWrite = false; } return m; }
 function chip(text, style) {
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = '500 30px "JetBrains Mono", Inter, monospace';
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = '500 30px "IBM Plex Sans KR", sans-serif';
   g.font = f; const tw = g.measureText(text).width, w = Math.ceil(tw + 40), h = 56; cv.width = w; cv.height = h;
   g.font = f; const st = Array.isArray(style) ? style : { dark: ['#1d1d1b', '#ffffff', C3], light: ['#ffffff', '#1d1d1b', '#d4d4cd'], org: ['#eaf0fb', C3, C3], plain: [null, '#1d1d1b', null] }[style || 'light'];
   if (st[0]) { g.fillStyle = st[0]; g.beginPath(); if (g.roundRect) g.roundRect(2, 2, w - 4, h - 4, 10); else g.rect(2, 2, w - 4, h - 4); g.fill(); g.lineWidth = 3; g.strokeStyle = st[2]; g.stroke(); }
@@ -388,7 +388,7 @@ function edgeOf(m, c) { const e = new THREE.LineSegments(new THREE.EdgesGeometry
 function rbox(w, h, d) { const r = Math.min(0.045, w / 4, h / 4, d / 4); return THREE.RoundedBoxGeometry && r > 0.008 ? new THREE.RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d); }
 function shade(m) { m.traverse(o => { if (o.isMesh && !o.userData.ghost) { o.castShadow = true; o.receiveShadow = true; } }); return m; }
 function floorText(text, color, size) {
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = `600 ${size || 34}px "JetBrains Mono", "Noto Sans KR", monospace`;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), f = `600 ${size || 34}px "IBM Plex Sans KR", sans-serif`;
   g.font = f; const w = Math.ceil(g.measureText(text).width + 24); cv.width = w; cv.height = 52; g.font = f; g.fillStyle = color || '#8a8a83'; g.textBaseline = 'middle'; g.fillText(text, 12, 27);
   const fk = 0.26 * Math.max(1, SC * 0.7), m = new THREE.Mesh(new THREE.PlaneGeometry(w / 52 * fk, fk), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; return m;
@@ -831,7 +831,7 @@ document.addEventListener('keydown', e => {
 /* 화면 채우기: 3D 매장만 화면 가득 */
 function setFull(on) {
   const fp = $('c3d').closest('.fp'); fp.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
-  $('bFull').textContent = on ? '✕ 원래 크기' : '⛶ 화면 채우기'; $('bFull').setAttribute('aria-pressed', on);
+  $('bFull').textContent = on ? '원래 크기' : '화면 채우기'; $('bFull').setAttribute('aria-pressed', on);
   requestAnimationFrame(() => { if (R) R.fitSC = null; resize3d(); });
 }
 $('bFull').onclick = () => {
