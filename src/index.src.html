@@ -72,8 +72,7 @@ details.cond summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <nav class="tabs" role="tablist" id="tabs">
    <button role="tab" aria-selected="true" data-t="t3d"><b>1. 3D 매장</b>동선 · 대기열</button>
    <button role="tab" aria-selected="false" data-t="tmx"><b>2. 1만 개 격자</b>생존 · 파산</button>
-   <button role="tab" aria-selected="false" data-t="ttype"><b>3. 업종 추천</b>생존율 · 수익률</button>
-   <button role="tab" aria-selected="false" data-t="trep"><b>4. 전후 비교</b>대결 · 검증</button>
+   <button role="tab" aria-selected="false" data-t="trep"><b>3. 전후 비교</b>대결 · 검증</button>
   </nav>
  </div>
 </header>
@@ -264,18 +263,12 @@ table.dt{width:100%;border-collapse:collapse;font:13px var(--mono)}
 .cellb{display:block;height:6px;border-radius:3px;background:var(--org);margin-top:4px}
 .best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin-bottom:14px}
 @media(max-width:820px){.best{grid-template-columns:minmax(0,1fr)}}
-.bc{background:var(--panel);border:1.5px solid var(--org);border-radius:16px;padding:16px}
+.bc{background:var(--panel);border:1.5px solid #f0b48a;border-radius:16px;padding:16px}
 .bc small{font:500 11px var(--mono);color:var(--org)}
 .bc h3{font-size:24px;margin:4px 0 8px}
 .bc .n{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0}
 .bc .n b{display:block;font:700 24px var(--mono)}
 .bc .n span{font:11px var(--mono);color:var(--mute)}
-.tcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:900px){.tcards{grid-template-columns:1fr 1fr}}@media(max-width:520px){.tcards{grid-template-columns:1fr}}
-.tc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}.tc.top{border:1.5px solid var(--org);background:var(--orgs)}
-.tc h4{margin:0;font-size:17px;display:flex;justify-content:space-between;align-items:center}.tc h4 span{font:700 11px var(--mono);color:#fff;background:var(--org);border-radius:99px;padding:2px 8px}.tc h4 span.r{background:#94a3b8}
-.tc .tbar{flex:none;height:8px;border-radius:4px;background:var(--gray);overflow:hidden}.tc .tbar i{display:block;height:100%;background:var(--org)}
-.tc .kv{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--mute)}.tc .kv b{color:var(--ink)}.tc p{margin:0;font-size:12px;color:var(--mute)}.tc button{margin-top:auto}
-.aiNote{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--orgs);font-size:14px}.aiNote b{color:var(--org)}
 .roi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
 .roi svg{width:100%;height:220px;display:block}
 </style>
@@ -332,16 +325,6 @@ details.more[open]>summary{border-style:solid}
 .rt{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.rt i{width:14px;height:4px;border-radius:2px;display:inline-block}.rt b{font-weight:700}
 #toast{position:absolute;left:50%;bottom:44px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#fff;font:12px var(--mono);padding:8px 14px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:4}#toast.show{opacity:1;transform:translateX(-50%)}
 </style>
-<section class="pane wrap" id="ttype" role="tabpanel" hidden>
- <h2 class="lead" id="leadType">이 자리에서 어떤 업종이 가장 잘 버틸까요</h2>
- <p class="sub">주소와 예산으로 업종 4개(카페·베이커리·팝업 스토어·와인바)를 똑같이 시험해요. 업종마다 설계안 100개 × 위기 20개 = 2,000번씩 돌려서, 생존 확률과 투자수익률이 가장 좋은 업종과 인테리어를 골라요.</p>
- <div class="best">
-  <div class="bc" id="bestCard"><small>업종 추천 · 계산 중</small><h3>–</h3></div>
-  <div class="roi"><small class="mono" style="font-size:11px;color:var(--mute)">추천 업종의 36개월 누적 수익 (누적 이익 − 인테리어 투자)</small><svg id="roiSvg" role="img" aria-label="36개월 누적 투자수익 곡선"></svg></div>
- </div>
- <div class="tcards" id="typeCards"></div>
- <p class="sub" style="font-size:13px;margin-top:10px">투자수익률(36개월) = (36개월 누적 이익 − 인테리어 투자) ÷ (인테리어 투자 + 운영자금). 업종마다 객단가·원가율·매장 이용 비율·제조 시간이 달라요. 손님 수는 같은 상권이라도 업종에 따라 줄여서 잡아요(베이커리 75%, 팝업 50%, 와인바 22%).</p>
-</section>
 <section class="pane wrap" id="trep" role="tabpanel" hidden>
  <h2 class="lead" id="leadRep">설계만 바꿔도 살아남는 가게가 늘어나요</h2>
  <div class="box chg"><h3>이 가게는 무엇이 바뀌었나</h3>

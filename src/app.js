@@ -105,7 +105,6 @@ async function run() {
   S.cliff = rows; renderReport();
   runTests(); renderReport();
   await runSensitivity(my); if (my !== S.run) return;
-  await runTypes(my); if (my !== S.run) return;
   prog(1, `완료 · ${E.DISTRICTS.find(x => x.id === env.district).name} ${E.TYPES[env.type].name} ${env.pyeong}평 · 시나리오 1만 개 × 36개월`);
 }
 
@@ -126,7 +125,7 @@ function renderKpi() {
 function showTab(t) {
   for (const x of $('tabs').querySelectorAll('button')) x.setAttribute('aria-selected', x.dataset.t === t);
   for (const p of document.querySelectorAll('section.pane')) p.hidden = p.id !== t;
-  if (t === 't3d') resize3d(); if (t === 'tmx') drawMatrix(); if (t === 'trep') renderReport(); if (t === 'ttype') renderTypes();
+  if (t === 't3d') resize3d(); if (t === 'tmx') drawMatrix(); if (t === 'trep') renderReport();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showTab(b.dataset.t); });
 
@@ -1040,10 +1039,10 @@ function ruleDuel() { S.duel = E.duel(S.designs[0], S.env, 3, S.ref); S.duel.des
 /* 손님 행동 추정 에이전트: 주소·상권을 보고 앉아서 먹는 비율과 머무는 시간을 Claude가 정함 */
 const CUST = { key: null, src: 'default', reason: '' };
 async function aiCustomer() {
-  const addr = $('iAddr').value.trim(), key = addr + '|' + S.type;
+  const addr = $('iAddr').value.trim(), key = addr;
   if (CUST.key === key) { showCust(); return; }
-  const d = E.DISTRICTS.find(x => x.id === $('iDist').value) || E.DISTRICTS[0], t = E.TYPES[S.type];
-  const prompt = `너는 창업 시뮬레이터의 "손님 행동 분석" 에이전트야. 아래 자리에 ${TYPEKO[S.type]}를 열 때 손님 행동을 추정해.\n주소: ${addr}\n상권: ${d.name} (일 잠재 고객 ${d.D}명, 15평 기준 월 임대료 ${d.rent}만 원)\n업종: ${TYPEKO[S.type]}, 객단가 ${t.price}원\n추정할 것: 매장에 앉아서 먹고 가는 손님 비율(%), 나머지는 포장·픽업만 하는 손님, 앉은 손님의 평균 머무는 시간(분).\n상권 성격(오피스·관광·주거·대학가 등)을 근거로 판단해.\n답은 JSON 하나만: {"dine":정수,"dwell":정수,"reason":"한국어 1~2문장"}`;
+  const d = E.DISTRICTS.find(x => x.id === $('iDist').value) || E.DISTRICTS[0], t = E.TYPES.cafe;
+  const prompt = `너는 카페 창업 시뮬레이터의 "손님 행동 분석" 에이전트야. 아래 자리에 카페를 열 때 손님 행동을 추정해.\n주소: ${addr}\n상권: ${d.name} (일 잠재 고객 ${d.D}명, 15평 기준 월 임대료 ${d.rent}만 원)\n업종: 스페셜티 카페, 객단가 ${t.price}원\n추정할 것: 매장에 앉아서 먹고 가는 손님 비율(%), 나머지는 포장·픽업만 하는 손님, 앉은 손님의 평균 머무는 시간(분).\n상권 성격(오피스·관광·주거·대학가 등)을 근거로 판단해.\n답은 JSON 하나만: {"dine":정수,"dwell":정수,"reason":"한국어 1~2문장"}`;
   try {
     const r = await Promise.race([SAMPLE(prompt, { modelTier: 'default', cache: false }), new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 45000))]);
     const j = parseJSON(r && r.text) || {}, dine = Math.round(+j.dine), dwell = Math.round(+j.dwell);
@@ -1053,70 +1052,10 @@ async function aiCustomer() {
   CUST.key = key; showCust();
 }
 function showCust() {
-  const t = E.TYPES[S.type], dine = Math.round((CFG.dine != null ? CFG.dine : t.dine) * 100), dwell = CFG.dwell != null ? CFG.dwell : t.dwell;
+  const t = E.TYPES.cafe, dine = Math.round((CFG.dine != null ? CFG.dine : t.dine) * 100), dwell = CFG.dwell != null ? CFG.dwell : t.dwell;
   $('custV').innerHTML = `앉아서 먹는 손님 <b>${dine}%</b> · 포장·픽업만 <b>${100 - dine}%</b> · 평균 머무는 시간 <b>${dwell}분</b>`;
   $('custWho').textContent = CUST.src === 'ai' ? 'Claude 추정' : '기본값';
   $('custWhy').textContent = CUST.src === 'ai' ? CUST.reason : SAMPLE ? CUST.reason : 'claude.ai에서 열면 Claude가 주소를 보고 추정해요.';
-}
-/* ---------- 업종 추천 ---------- */
-function setType(ty) { S.type = ty; applyPreset(); }
-async function runTypes(my) {
-  const base = S.env, out = [], dist = E.DISTRICTS.find(x => x.id === $('iDist').value) || E.DISTRICTS[0];
-  S.types = null; S.typeAI = null; renderTypes();
-  for (const ty of Object.keys(E.TYPES)) {
-    const t = E.TYPES[ty];
-    const env = E.makeEnv({ ranges: base.ranges, district: dist.id, type: ty, pyeong: base.pyeong, D: Math.round(dist.D * DMUL[ty]), rent: dist.rent, price: t.price, cogs: t.cogs, cash0: base.cash0, wage: base.wage, owner: base.owner, loan: base.loan, fixed: base.fixed, dine: ty === S.type ? base.dine : null, dwell: ty === S.type ? base.dwell : null });
-    env.inv = base.inv;
-    const ds = E.genDesigns(env, 100); let surv = 0, best = null, bestS = -1; const rois = [];
-    for (const d of ds) {
-      let sN = 0, roi = 0, bep = -1, cum = null;
-      for (let c = 0; c < 20; c++) {
-        const r = E.simulate(d, E.FX[c], env, 1000 + c, c === 0);
-        if (r.status === 'survived') { sN++; surv++; }
-        if (c === 0) { let acc = -env.inv; cum = r.profits.map(p => (acc += p + env.loan)); bep = cum.findIndex(v => v >= 0); roi = cum[cum.length - 1] / (env.inv + env.cash0); }
-      }
-      rois.push(roi); const sc = sN + Math.max(-1, Math.min(1, roi)) * 0.5;
-      if (sc > bestS) { bestS = sc; best = { d, s: sN, roi, bep, cum }; }
-    }
-    rois.sort((a, b) => a - b);
-    out.push({ ty, surv: surv / 2000, roi: rois[50], best, score: surv / 2000 + best.roi * 0.3 });
-    prog(0.97, `업종 추천 계산 중 — ${t.name}`); await tick(); if (my !== S.run) return;
-  }
-  out.sort((a, b) => b.score - a.score); S.types = { dist, list: out }; renderTypes();
-  if (SAMPLE) { // Claude가 숫자를 보고 추천 이유를 설명
-    const lines = out.map((r, i) => `${i + 1}위 ${E.TYPES[r.ty].name}: 위기 20개 평균 생존 ${(r.surv * 100).toFixed(0)}%, 최적 설계 생존 ${(r.best.s / 20 * 100).toFixed(0)}%, 36개월 수익률 중앙값 ${(r.roi * 100).toFixed(0)}%, 최적 설계 ${E.describe(r.best.d)}`).join('\n');
-    const prompt = `너는 창업 시뮬레이터의 "업종 추천" 에이전트야. 주소 "${$('iAddr').value.trim()}" (상권 ${dist.name}, 일 잠재 고객 ${dist.D}명, 월 임대료 ${dist.rent}만 원), 예산 ${fmt(base.inv + base.cash0)}만 원으로 업종 4개를 시뮬레이션한 결과야.\n${lines}\n숫자만 근거로, 예비 창업자에게 1위 업종을 추천하는 이유와 주의할 점을 한국어 2~3문장으로 써. 숫자에 없는 사실은 지어내지 마. 답은 JSON 하나만: {"text":"..."}`;
-    try { const r = await Promise.race([SAMPLE(prompt, { modelTier: 'default', cache: false }), new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 45000))]); if (my !== S.run) return; const j = parseJSON(r && r.text); S.typeAI = j && j.text ? String(j.text).slice(0, 400) : null; } catch (e) { S.typeAI = null; }
-    renderTypes();
-  }
-}
-function renderTypes() {
-  const T2 = S.types;
-  if (!T2) { $('bestCard').innerHTML = '<small>업종 추천 · 계산 중</small><h3>업종 4개를 시험하는 중이에요</h3>'; $('typeCards').innerHTML = ''; $('roiSvg').innerHTML = ''; return; }
-  const top = T2.list[0], b = top.best, nm = ty => E.TYPES[ty].name;
-  $('leadType').textContent = `${T2.dist.name}에서는 ${nm(top.ty)}가 가장 잘 버텨요`;
-  $('bestCard').innerHTML = `<small>🏆 업종 추천 · ${esc(T2.dist.name)} · 예산 ${fmt(S.env.inv + S.env.cash0)}만 원</small><h3>${esc(nm(top.ty))}</h3>
-   <p style="margin:0;color:var(--mute);font-size:14px">추천 인테리어: ${esc(E.describe(b.d))}</p>
-   <div class="n"><div><b>${(b.s / 20 * 100).toFixed(0)}%</b><span>위기 20개 생존</span></div><div><b style="color:var(--org)">${(b.roi * 100).toFixed(0)}%</b><span>36개월 수익률</span></div><div><b>${b.bep >= 0 ? b.bep + 1 + '개월' : '36개월 내 X'}</b><span>투자 회수</span></div></div>
-   ${S.typeAI ? `<p class="aiNote"><b>Claude 설명</b> · ${esc(S.typeAI)}</p>` : SAMPLE ? '<p class="aiNote">Claude가 추천 이유를 쓰는 중이에요…</p>' : ''}
-   ${top.ty === S.type ? '<p class="sub" style="margin:10px 0 0">지금 3D 매장과 1만 개 결과가 이 업종이에요.</p>' : `<button class="obtn mbtn" id="applyBest" style="margin-top:10px">${esc(nm(top.ty))}로 1만 개 돌리기</button>`}`;
-  const ab = $('applyBest'); if (ab) ab.onclick = () => { setType(top.ty); showTab('t3d'); run(); };
-  $('typeCards').innerHTML = T2.list.map((r, i) => `<div class="tc ${i ? '' : 'top'}"><h4>${esc(nm(r.ty))}<span class="${i ? 'r' : ''}">${i + 1}위</span></h4>
-    <div class="kv"><span>평균 생존</span><b>${(r.surv * 100).toFixed(0)}%</b></div><div class="tbar"><i style="width:${(r.surv * 100).toFixed(0)}%"></i></div>
-    <div class="kv"><span>최적 설계 생존</span><b>${(r.best.s / 20 * 100).toFixed(0)}%</b></div>
-    <div class="kv"><span>36개월 수익률(중앙)</span><b style="color:${r.roi >= 0 ? 'var(--good)' : 'var(--bad)'}">${(r.roi * 100).toFixed(0)}%</b></div>
-    <p>${esc(E.describe(r.best.d))}</p>
-    ${r.ty === S.type ? '<p><b>지금 보고 있는 업종</b></p>' : `<button class="mbtn" data-ty="${r.ty}">이 업종으로 돌리기</button>`}</div>`).join('');
-  $('typeCards').querySelectorAll('button[data-ty]').forEach(x => x.onclick = () => { setType(x.dataset.ty); showTab('t3d'); run(); });
-  const sv = $('roiSvg'), w = sv.clientWidth || 600, h = 220, cum = b.cum, mn = Math.min(...cum, 0), mx = Math.max(...cum, 0);
-  const X = i => 44 + (w - 56) * i / 35, Y = v => 12 + (h - 36) * (1 - (v - mn) / (mx - mn || 1)), eok = v => (v / 10000).toFixed(1) + '억';
-  sv.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  sv.innerHTML = `<line x1="44" x2="${w - 12}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.line}"/><text x="38" y="${Y(0) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">0</text>
-   <text x="38" y="${Y(mn) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mn)}</text>${mx > 0 ? `<text x="38" y="${Y(mx) + 4}" text-anchor="end" font-size="11" fill="${C.mute}">${eok(mx)}</text>` : ''}
-   <polygon fill="${C.org}" fill-opacity=".1" points="${X(0)},${Y(0)} ${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')} ${X(cum.length - 1)},${Y(0)}"/>
-   <polyline fill="none" stroke="${C.org}" stroke-width="2.5" points="${cum.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>
-   ${b.bep >= 0 ? `<circle cx="${X(b.bep)}" cy="${Y(cum[b.bep])}" r="5" fill="${C.org}"/><text x="${X(b.bep) + 8}" y="${Y(cum[b.bep]) - 8}" font-size="12" fill="${C.org}">회수 ${b.bep + 1}개월</text>` : ''}
-   <text x="44" y="${h - 4}" font-size="11" fill="${C.mute}">1개월</text><text x="${w - 12}" y="${h - 4}" text-anchor="end" font-size="11" fill="${C.mute}">36개월 · ${won(cum[cum.length - 1])}</text>`;
 }
 function specText(d) {
   return `매장 ${d.py}평, 2인 테이블 ${d.two}개, 4인 테이블 ${d.four}개, 공용 바 ${d.comm}석, 창가 벤치 ${d.bench}석(총 ${d.seats}석), 픽업 바 ${d.pickW.toFixed(1)}m, 피크 바리스타 ${d.bar}명, 키오스크 ${d.pos === 2 ? '있음' : '없음'}, 3그룹 머신 ${d.machine < 1 ? '있음' : '없음'}, 굿즈 진열대 ${d.md ? '있음' : '없음'}, 홀 여유 ${d.free.toFixed(1)}㎡`;
