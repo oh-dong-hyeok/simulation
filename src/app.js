@@ -419,6 +419,7 @@ function drawScene() {
     const segs = !V ? [[xL, zB, xR, zB, H], [xR, zB, xR, zF, H], [xL, zB, xL, zF, Lo], [xL, zF, xR, zF, Lo]]
       : CFG.shape === 'g' ? [[xL, zB, xR, zB, H], [xR, zB, xR, zF, H], [xL, zB, xL, V.z0, Lo], [xL, V.z0, V.x1, V.z0, Lo], [V.x1, V.z0, V.x1, zF, Lo], [V.x1, zF, xR, zF, Lo]]
       : [[xL, zB, V.x0, zB, H], [V.x0, zB, V.x0, V.z1, H], [V.x0, V.z1, xR, V.z1, H], [xR, V.z1, xR, zF, H], [xL, zB, xL, zF, Lo], [xL, zF, xR, zF, Lo]];
+    for (const sg of segs) if (sg[0] === sg[2]) { const zm = (sg[1] + sg[3]) / 2, out = x => x < xL || x > xR || inVoid(x, zm); sg[4] = out(sg[0] + 0.05) ? Lo : out(sg[0] - 0.05) ? H : sg[4]; } // 세로 벽: 가게의 오른쪽 경계는 낮게, 왼쪽 경계는 높게
     const wall = (x1, z1, x2, z2, h) => { const L = Math.hypot(x2 - x1, z2 - z1); if (L < 0.05) return; box(z1 === z2 ? L + 0.1 : 0.1, h, z1 === z2 ? 0.1 : L + 0.1, (x1 + x2) / 2, h / 2, (z1 + z2) / 2, W0, '#b9b9b2'); };
     for (const [x1, z1, x2, z2, h] of segs) { if (z1 === zF && z2 === zF) { wall(x1, z1, Math.max(x1, ENT.x - 0.6), z2, h); wall(Math.min(x2, ENT.x + 0.6), z1, x2, z2, h); } else wall(x1, z1, x2, z2, h); } }
   // 바닥 글자
